@@ -25,10 +25,17 @@ export function deviceHash(fp: Fp): string {
 
 export function deviceLabel(fp: Fp): string {
   const model = fp?.uaData?.highEntropy?.model;
-  const platform = fp?.uaData?.platform;
+  const platform = fp?.uaData?.platform ?? fp?.core?.uaPlatform;
   const brand = fp?.uaData?.brands?.[0]?.brand;
   if (model) return `${brand ? brand + " " : ""}${model}`;
   if (platform) return platform;
+  const ua = String(fp?.core?.userAgent ?? "");
+  if (/iPhone/.test(ua)) return "iPhone";
+  if (/iPad/.test(ua)) return "iPad";
+  if (/Android/.test(ua)) return "Android";
+  if (/Windows/.test(ua)) return "Windows";
+  if (/Mac OS X/.test(ua)) return "Mac";
+  if (/Linux/.test(ua)) return "Linux";
   return "جهاز غير معروف";
 }
 

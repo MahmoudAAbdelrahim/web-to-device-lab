@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { evaluateSession, deviceHash, deviceLabel } from "@/lib/engine";
+import { isSameDevice } from "@/lib/match";
 
 export const dynamic = "force-dynamic";
 
@@ -15,10 +16,34 @@ export async function POST(req: NextRequest) {
   const session = await prisma.session.findUnique({ where: { id: sessionId } });
   if (!session) return NextResponse.json({ error: "session_not_found" }, { status: 404 });
 
-  const hash = deviceHash(data);
-  const label = deviceLabel(data);
+  let hash = deviceHash(data);
+  let label = deviceLabel(data);
+  let approximate = false;
 
-  const existing = await prisma.device.findUnique({ where: { hash } });
+  let existing = await prisma.device.findUnique({ where: { hash } });
+
+  // مطابقة تقريبية: نفس الـIP + نفس النظام + نفس الشاشة + تشابه >= 80%
+  if (!existing && session.ip) {
+    const candidates = await prisma.device.findMany({
+      where: { lastIp: session.ip },
+      orderBy: { lastSeen: "desc" },
+      take: 25,
+    });
+    for (const c of candidates) {
+      const prev = await prisma.fingerprint.findFirst({
+        where: { hash: c.hash },
+        orderBy: { createdAt: "desc" },
+      });
+      if (!prev) continue;
+      if (isSameDevice(data, prev.data, session.ip, c.lastIp)) {
+        hash = c.hash;
+        label = c.label ?? label;
+        existing = c;
+        approximate = true;
+        break;
+      }
+    }
+  }
   const isNewDevice = !existing || existing.lastSessionId !== sessionId;
   const device = await prisma.device.upsert({
     where: { hash },
@@ -60,8 +85,8 @@ export async function POST(req: NextRequest) {
       stageIndex: 2,
       level: "success",
       source: "web",
-      title: "بصمة كاملة وصلت من المتصفح",
-      detail: `${label} · ${available} واجهة متاحة · بصمة ${hash} · زيارة رقم ${device.visits}`,
+      title: approximate ? "بصمة وصلت — تطابق تقريبي مع جهاز معروف" : "بصمة كاملة وصلت من المتصفح",
+      detail: `${label} · ${available} واجهة متاحة · بصمة ${hash} · زيارة رقم ${device.visits}${approximate ? " · التطابق تقريبي (نفس الشبكة والنظام والشاشة وتشابه ≥ 80%)" : ""}`,
       data: {
         hash,
         model: data?.uaData?.highEntropy?.model ?? null,
@@ -81,5 +106,6 @@ export async function POST(req: NextRequest) {
     label,
     visits: device.visits,
     returning: device.visits > 1,
+    approximate,
   });
 }

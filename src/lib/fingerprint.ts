@@ -498,7 +498,7 @@ export async function collectFingerprint(): Promise<Dict> {
       brands: uaData?.brands,
       highEntropy,
     },
-    screen: { ...screenInfo, refreshRate },
+    screen: { ...screenInfo, refreshRate: refreshRate && refreshRate >= 30 ? refreshRate : null },
     canvas,
     webgl,
     webgpu: gpu,
@@ -554,7 +554,10 @@ export async function collectFingerprint(): Promise<Dict> {
     formFactor: (() => {
       const ff = highEntropy?.formFactors;
       if (Array.isArray(ff) && ff.length) return ff.join(", ");
-      if (uaData?.mobile) return nav.maxTouchPoints > 0 ? "mobile" : "tablet";
+      const ua = String(nav.userAgent || "");
+      if (/iPad|Tablet/i.test(ua)) return "tablet";
+      if (/iPhone|iPod|Android.*Mobile|Mobile Safari/i.test(ua)) return "mobile";
+      if (uaData?.mobile) return "mobile";
       return "desktop";
     })(),
     webrtc,

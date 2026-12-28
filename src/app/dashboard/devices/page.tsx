@@ -31,7 +31,10 @@ export default async function DevicesPage() {
             <div>
               <Link href="/dashboard" className="text-[11px] text-slate-400 hover:text-white">← الداشبورد</Link>
               <h1 className="mt-1 text-xl font-black">الأجهزة اللي دخلت الموقع</h1>
-              <p className="text-[11px] text-slate-500">كل صف = بصمة جهاز واحدة. نفس البصمة بترجع بتزيد الزيارات على نفس الصف.</p>
+              <p className="text-[11px] text-slate-500">
+                كل صف = جهاز واحد. المطابقة تقريبية: نفس الـIP + نفس النظام + نفس الشاشة + تشابه بصمة ≥ 80% = نفس الجهاز،
+                والزيارات بتزيد على صفه. (iOS بيغيّر بصمة Canvas/الصوت أحيانًا.)
+              </p>
             </div>
             <div className="flex gap-2">
               <div className="card px-4 py-2 text-center">

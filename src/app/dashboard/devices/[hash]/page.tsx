@@ -3,6 +3,7 @@ import LoginForm from "@/components/LoginForm";
 import DeviceProfile from "@/components/DeviceProfile";
 import { isAuthed } from "@/lib/auth";
 import { getDevice } from "@/lib/devices";
+import { scoreFingerprint } from "@/lib/uniqueness";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export default async function DeviceDetailPage({ params }: { params: Promise<{ h
   const { device, sessions } = data;
   const fingerprint: any = data.fingerprint;
   const he = fingerprint?.uaData?.highEntropy ?? {};
+  const uniq = scoreFingerprint(fingerprint);
 
   return (
     <main className="min-h-screen bg-grid">
@@ -48,6 +50,39 @@ export default async function DeviceDetailPage({ params }: { params: Promise<{ h
               </div>
             </div>
           </header>
+
+          <div className="card mb-4 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-[10px] text-slate-500">درجة التعرّف</div>
+                <div className="mt-0.5 flex items-end gap-2">
+                  <span className={`text-3xl font-black ${uniq.score >= 70 ? "text-rose-300" : uniq.score >= 45 ? "text-amber-300" : "text-emerald-300"}`}>
+                    {uniq.score}
+                  </span>
+                  <span className="pb-1 text-[10.5px] text-slate-400">/100 · {uniq.verdict} · من بين {uniq.oneIn.toLocaleString("en-US")}</span>
+                </div>
+              </div>
+              <div className="text-left text-[10px] text-slate-500">
+                <div>أول ظهور: {new Date(device.firstSeen).toLocaleString("ar-EG", { hour12: false })}</div>
+                <div>آخر ظهور: {new Date(device.lastSeen).toLocaleString("ar-EG", { hour12: false })}</div>
+                <div>آخر IP: <span className="mono">{device.lastIp ?? "—"}</span></div>
+              </div>
+            </div>
+            <div className="mt-3 grid gap-1 sm:grid-cols-2">
+              {uniq.factors.map((f) => (
+                <div key={f.label} className="flex items-center gap-2">
+                  <span className="w-36 shrink-0 text-[10px] text-slate-500">{f.label}</span>
+                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
+                    <div className="h-full rounded-full bg-cyan-400/70" style={{ width: `${(f.points / f.max) * 100}%` }} />
+                  </div>
+                  <span className="w-9 text-left text-[9px] text-slate-600">{f.points}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-[9.5px] text-slate-600">
+              التطابق تقريبي: نفس الجهاز ممكن يتطابق حتى لو بصمة Canvas أو الصوت اتغيرت (شائع في iOS).
+            </p>
+          </div>
 
           <div className="mb-4 grid gap-2 text-[11px] sm:grid-cols-3">
             {[
