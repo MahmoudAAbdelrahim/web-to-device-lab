@@ -22,7 +22,8 @@ export default async function DeviceDetailPage({ params }: { params: Promise<{ h
     );
   }
 
-  const { device, fingerprint, sessions } = data;
+  const { device, sessions } = data;
+  const fingerprint: any = data.fingerprint;
   const he = fingerprint?.uaData?.highEntropy ?? {};
 
   return (

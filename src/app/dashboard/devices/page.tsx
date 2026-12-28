@@ -59,6 +59,7 @@ export default async function DevicesPage() {
                     <th className="p-3 font-normal">المعمارية</th>
                     <th className="p-3 font-normal">كارت الرسوميات</th>
                     <th className="p-3 font-normal">الشاشة</th>
+                    <th className="p-3 font-normal">التعرّف</th>
                     <th className="p-3 font-normal">الزيارات</th>
                     <th className="p-3 font-normal">أول ظهور</th>
                     <th className="p-3 font-normal">آخر ظهور</th>
@@ -80,6 +81,18 @@ export default async function DevicesPage() {
                         {d.gpu ?? "—"}
                       </td>
                       <td className="p-3 text-slate-300">{d.screen ?? "—"}</td>
+                      <td className="p-3">
+                        <div className="flex items-center gap-2">
+                          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-white/10">
+                            <div
+                              className={`h-full rounded-full ${d.score >= 70 ? "bg-rose-400" : d.score >= 45 ? "bg-amber-400" : "bg-emerald-400"}`}
+                              style={{ width: `${d.score}%` }}
+                            />
+                          </div>
+                          <span className="text-[10.5px] text-slate-300">{d.score}</span>
+                        </div>
+                        <div className="text-[9.5px] text-slate-600">من بين {d.oneIn.toLocaleString("en-US")}</div>
+                      </td>
                       <td className="p-3">
                         <span className={`rounded-full px-2 py-0.5 text-[10px] ${d.visits > 1 ? "bg-amber-400/15 text-amber-300" : "bg-white/5 text-slate-400"}`}>
                           {d.visits}

@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { scoreFingerprint } from "./uniqueness";
 
 export interface DeviceRow {
   hash: string;
@@ -13,10 +14,14 @@ export interface DeviceRow {
   lastIp: string | null;
   formFactor: string | null;
   screen: string | null;
+  score: number;
+  oneIn: number;
+  verdict: string;
 }
 
 function summarize(hash: string, d: any, fp: any): DeviceRow {
   const he = fp?.uaData?.highEntropy ?? {};
+  const uniq = scoreFingerprint(fp);
   return {
     hash,
     label: d.label ?? null,
@@ -30,6 +35,9 @@ function summarize(hash: string, d: any, fp: any): DeviceRow {
     lastIp: d.lastIp ?? null,
     formFactor: fp?.formFactor ?? null,
     screen: fp?.screen ? `${fp.screen.width}×${fp.screen.height} @${fp.screen.dpr}x` : null,
+    score: uniq.score,
+    oneIn: uniq.oneIn,
+    verdict: uniq.verdict,
   };
 }
 
@@ -68,7 +76,7 @@ export async function getDevice(hash: string) {
   });
   return {
     device,
-    fingerprint: fp?.data ?? null,
+    fingerprint: (fp?.data ?? null) as any,
     sessions: sessions.map((s) => ({
       id: s.id,
       createdAt: s.createdAt.toISOString(),

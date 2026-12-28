@@ -51,6 +51,8 @@ export default function Dashboard({ initialSessionId }: { initialSessionId?: str
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [live, setLive] = useState(false);
   const [sessions, setSessions] = useState<any[]>([]);
+  const [devices, setDevices] = useState<any[]>([]);
+  const [view, setView] = useState<"attack" | "defense">("attack");
   const esRef = useRef<EventSource | null>(null);
 
   const loadSessions = useCallback(async () => {
@@ -67,6 +69,13 @@ export default function Dashboard({ initialSessionId }: { initialSessionId?: str
   useEffect(() => {
     loadSessions();
   }, [loadSessions]);
+
+  useEffect(() => {
+    fetch("/api/devices")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => j?.devices && setDevices(j.devices))
+      .catch(() => {});
+  }, [snap?.session?.id]);
 
   useEffect(() => {
     if (!id) return;
@@ -174,11 +183,27 @@ export default function Dashboard({ initialSessionId }: { initialSessionId?: str
 
           <div className="grid gap-5 lg:grid-cols-[1.65fr_1fr]">
             <section className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-slate-300">سلسلة المراحل</h2>
-                <span className="text-[11px] text-slate-500">
-                  المرحلة الحالية: {snap?.session.currentStage ?? 0} / 10
-                </span>
+                <div className="flex items-center gap-2">
+                  <div className="flex rounded-lg border border-white/10 p-0.5 text-[10.5px]">
+                    <button
+                      onClick={() => setView("attack")}
+                      className={`rounded-md px-2.5 py-1 ${view === "attack" ? "bg-rose-400/15 text-rose-200" : "text-slate-500"}`}
+                    >
+                      الهجوم
+                    </button>
+                    <button
+                      onClick={() => setView("defense")}
+                      className={`rounded-md px-2.5 py-1 ${view === "defense" ? "bg-sky-400/15 text-sky-200" : "text-slate-500"}`}
+                    >
+                      🛡 Blue Team
+                    </button>
+                  </div>
+                  <span className="text-[11px] text-slate-500">
+                    {snap?.session.currentStage ?? 0} / 10
+                  </span>
+                </div>
               </div>
 
               {stages.map(({ def, state, evidence }) => (
@@ -207,7 +232,16 @@ export default function Dashboard({ initialSessionId }: { initialSessionId?: str
                         </ul>
                       )}
 
-                      {state === "blocked" && (
+                      {view === "defense" && state !== "locked" && (
+                        <div className="mt-3 rounded-xl border border-sky-400/20 bg-sky-400/[0.06] p-3">
+                          <div className="text-[11px] font-bold text-sky-200">🛡 إزاي تتكشف</div>
+                          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{def.detect}</p>
+                          <div className="mt-2 text-[11px] font-bold text-sky-200">الإعداد اللي بيمنعها</div>
+                          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{def.prevent}</p>
+                        </div>
+                      )}
+
+                      {state === "blocked" && view === "attack" && (
                         <div className="mt-3 rounded-xl border border-rose-400/20 bg-rose-400/[0.06] p-3">
                           <div className="text-[11px] font-bold text-rose-200">
                             الحد الأمني: {def.boundary}
@@ -228,6 +262,49 @@ export default function Dashboard({ initialSessionId }: { initialSessionId?: str
             </section>
 
             <aside className="space-y-4">
+              <div className="card p-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-sm font-bold">لوحة المقارنة الحيّة</h3>
+                  <a href="/dashboard/devices" className="text-[10px] text-cyan-300 hover:underline">
+                    كل الأجهزة ({devices.length})
+                  </a>
+                </div>
+                {devices.length === 0 ? (
+                  <p className="text-[11px] text-slate-500">مفيش أجهزة بعد.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {devices
+                      .slice()
+                      .sort((a, b) => b.score - a.score)
+                      .slice(0, 5)
+                      .map((d) => (
+                        <a
+                          key={d.hash}
+                          href={`/dashboard/devices/${d.hash}`}
+                          className="block rounded-lg border border-white/5 p-2 hover:bg-white/[0.03]"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate text-[11px] text-slate-200">{d.model || d.label || "جهاز"}</span>
+                            <span className={`text-[11px] font-bold ${d.score >= 70 ? "text-rose-300" : d.score >= 45 ? "text-amber-300" : "text-emerald-300"}`}>
+                              {d.score}
+                            </span>
+                          </div>
+                          <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/10">
+                            <div
+                              className={`h-full rounded-full ${d.score >= 70 ? "bg-rose-400" : d.score >= 45 ? "bg-amber-400" : "bg-emerald-400"}`}
+                              style={{ width: `${d.score}%` }}
+                            />
+                          </div>
+                          <div className="mt-1 flex justify-between text-[9.5px] text-slate-500">
+                            <span>{d.osVersion ?? "—"} · {d.visits} زيارة</span>
+                            <span>من بين {d.oneIn.toLocaleString("en-US")}</span>
+                          </div>
+                        </a>
+                      ))}
+                  </div>
+                )}
+              </div>
+
               <div className="card p-4">
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-sm font-bold">الجهاز</h3>
