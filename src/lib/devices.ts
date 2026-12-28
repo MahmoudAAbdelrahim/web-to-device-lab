@@ -1,5 +1,6 @@
 import { prisma } from "./prisma";
 import { scoreFingerprint } from "./uniqueness";
+import { parseOs, parseFormFactor } from "./match";
 
 export interface DeviceRow {
   hash: string;
@@ -26,14 +27,14 @@ function summarize(hash: string, d: any, fp: any): DeviceRow {
     hash,
     label: d.label ?? null,
     model: he.model ?? fp?.core?.uaPlatform ?? null,
-    osVersion: he.platformVersion ?? null,
+    osVersion: he.platformVersion ?? parseOs(fp?.core?.userAgent ?? "") ?? null,
     architecture: he.architecture ? `${he.architecture}/${he.bitness ?? "—"}` : null,
     gpu: fp?.webgl?.unmaskedRenderer ?? fp?.webgl?.renderer ?? null,
     visits: d.visits,
     firstSeen: d.firstSeen.toISOString(),
     lastSeen: d.lastSeen.toISOString(),
     lastIp: d.lastIp ?? null,
-    formFactor: fp?.formFactor ?? null,
+    formFactor: parseFormFactor(fp?.core?.userAgent ?? "", fp?.core?.maxTouchPoints ?? 0),
     screen: fp?.screen ? `${fp.screen.width}×${fp.screen.height} @${fp.screen.dpr}x` : null,
     score: uniq.score,
     oneIn: uniq.oneIn,

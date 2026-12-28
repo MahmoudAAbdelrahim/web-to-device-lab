@@ -50,3 +50,25 @@ export function isSameDevice(a: any, b: any, ipA: string | null, ipB: string | n
   if (screenOf(a) !== screenOf(b)) return false;
   return similarity(a, b) >= 0.8;
 }
+
+export function parseOs(ua: string): string | null {
+  const u = String(ua || "");
+  const ios = u.match(/iPhone OS ([0-9_]+)/i);
+  if (ios) return `iOS ${ios[1].replace(/_/g, ".")}`;
+  const ipad = u.match(/CPU OS ([0-9_]+)/i);
+  if (ipad) return `iPadOS ${ipad[1].replace(/_/g, ".")}`;
+  const android = u.match(/Android ([0-9.]+)/i);
+  if (android) return `Android ${android[1]}`;
+  const win = u.match(/Windows NT ([0-9.]+)/i);
+  if (win) return `Windows NT ${win[1]}`;
+  const mac = u.match(/Mac OS X ([0-9_]+)/i);
+  if (mac) return `macOS ${mac[1].replace(/_/g, ".")}`;
+  return null;
+}
+
+export function parseFormFactor(ua: string, touchPoints: number): string {
+  const u = String(ua || "");
+  if (/iPad|Tablet/i.test(u)) return "tablet";
+  if (/iPhone|iPod|Android.*Mobile|Mobile\/|Mobile Safari/i.test(u)) return "mobile";
+  return touchPoints > 0 ? "mobile" : "desktop";
+}

@@ -4,6 +4,7 @@ import DeviceProfile from "@/components/DeviceProfile";
 import { isAuthed } from "@/lib/auth";
 import { getDevice } from "@/lib/devices";
 import { scoreFingerprint } from "@/lib/uniqueness";
+import { parseOs } from "@/lib/match";
 
 export const dynamic = "force-dynamic";
 
@@ -86,7 +87,7 @@ export default async function DeviceDetailPage({ params }: { params: Promise<{ h
 
           <div className="mb-4 grid gap-2 text-[11px] sm:grid-cols-3">
             {[
-              ["النظام", he.platformVersion ?? "—"],
+              ["النظام", he.platformVersion ?? parseOs(fingerprint?.core?.userAgent ?? "") ?? "—"],
               ["المعمارية", he.architecture ? `${he.architecture}/${he.bitness ?? "—"}` : "—"],
               ["كارت الرسوميات", fingerprint?.webgl?.unmaskedRenderer ?? fingerprint?.webgl?.renderer ?? "—"],
             ].map(([k, v]) => (
