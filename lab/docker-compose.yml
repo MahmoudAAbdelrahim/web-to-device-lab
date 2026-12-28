@@ -1,0 +1,24 @@
+# Web-to-Device Security Lab — بيئة محلية معزولة بالكامل
+# الهدف: تدريب على المسح وتحليل الشبكة على أهداف مخصصة للتدريب فقط.
+# كل حاجة هنا بتشتغل على جهازك محليًا — مش جزء من الموقع المنشور.
+
+services:
+  juice-shop:
+    image: bkimminich/juice-shop:latest
+    container_name: lab-juice
+    restart: unless-stopped
+    networks: [labnet]
+
+  metasploitable:
+    image: tleemcjr/metasploitable2:latest
+    container_name: lab-meta
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    networks: [labnet]
+
+networks:
+  labnet:
+    driver: bridge
+    # internal: true يعني مفيش خروج للإنترنت من الشبكة دي — عزل كامل
+    internal: true

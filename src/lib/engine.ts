@@ -239,12 +239,13 @@ export async function evaluateSession(sessionId: string) {
     orderBy: { ts: "desc" },
     take: 10,
   });
+  const downloadStarted = download ? (download.data as any)?.started !== false : false;
   const computed = computeStages(
     {
       ...session,
       _fpCount: fpCount,
       _permissions: permissionEvents.map((e) => e.data as any),
-      _download: download
+      _download: downloadStarted
         ? {
             filename: (download.data as any)?.filename ?? "web-to-device-lab-demo.txt",
             bytes: (download.data as any)?.bytes ?? 0,

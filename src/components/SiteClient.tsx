@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { collectFingerprint, BOUNDARIES, type Dict } from "@/lib/fingerprint";
+import PermissionCenter from "@/components/PermissionCenter";
+import DownloadTest from "@/components/DownloadTest";
+import NetworkLab from "@/components/NetworkLab";
 
 function fmt(v: any): string {
   if (v === null || v === undefined || v === "") return "غير متاح";
@@ -44,7 +47,8 @@ export default function SiteClient() {
   const [server, setServer] = useState<Dict | null>(null);
   const [result, setResult] = useState<Dict | null>(null);
   const [busy, setBusy] = useState(false);
-  const [permLog, setPermLog] = useState<{ name: string; state: string; detail?: string }[]>([]);
+  const [tab, setTab] = useState<"fp" | "perm" | "dl" | "net">("fp");
+  const [deleting, setDeleting] = useState(false);
 
   const run = useCallback(async (existingId?: string) => {
     setBusy(true);
@@ -57,14 +61,6 @@ export default function SiteClient() {
         setSessionId(id);
       }
       if (!id) return;
-      // Drive-by download demo: a plain text file, triggered by the page itself.
-      const a = document.createElement("a");
-      a.href = `/api/demo-file?session=${id}`;
-      a.download = "web-to-device-lab-demo.txt";
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
       const data = await collectFingerprint();
       setFp(data);
       const res = await fetch("/api/ingest", {
@@ -170,6 +166,23 @@ export default function SiteClient() {
             </div>
 
             <div className="scroll-thin flex-1 space-y-3 overflow-y-auto p-4">
+              <div className="flex gap-1 rounded-xl border border-white/10 p-1 text-[10.5px]">
+                {[
+                  ["fp", "البصمة"],
+                  ["perm", "الصلاحيات"],
+                  ["dl", "التنزيل"],
+                  ["net", "الشبكة"],
+                ].map(([k, label]) => (
+                  <button
+                    key={k}
+                    onClick={() => setTab(k as any)}
+                    className={`flex-1 rounded-lg py-1.5 ${tab === k ? "bg-cyan-400/15 text-cyan-200" : "text-slate-400"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-xl border border-white/8 bg-white/[0.03] p-2">
                   <div className="text-lg font-black text-cyan-300">{available}</div>
@@ -191,6 +204,7 @@ export default function SiteClient() {
                 </div>
               )}
 
+              {tab === "fp" && (<>
               <Section title="الهوية والمتصفح" badge="من الطلب">
                 <Row label="User-Agent" value={fp?.core?.userAgent} />
                 <Row label="اللغة" value={fp?.core?.languages} />
@@ -282,39 +296,6 @@ export default function SiteClient() {
                 </div>
               </Section>
 
-              <Section title="طلب صلاحية حقيقية" badge="prompt المتصفح">
-                <p className="mt-1 text-[10.5px] leading-relaxed text-slate-500">
-                  الزرارين دول بيفتحوا طلب الصلاحية الحقيقي من المتصفح. مفيش أي تجاوز: لو وافقت، الصلاحية تتفتح
-                  والمرحلة تتسجل «بموافقة المستخدم». لو رفضت، تتسجل «رفض المستخدم».
-                </p>
-                <div className="mt-2 flex gap-2">
-                  <button
-                    onClick={askCamera}
-                    className="flex-1 rounded-lg border border-cyan-400/30 bg-cyan-400/10 py-2 text-[11px] text-cyan-200 hover:bg-cyan-400/20"
-                  >
-                    طلب صلاحية الكاميرا
-                  </button>
-                  <button
-                    onClick={askLocation}
-                    className="flex-1 rounded-lg border border-cyan-400/30 bg-cyan-400/10 py-2 text-[11px] text-cyan-200 hover:bg-cyan-400/20"
-                  >
-                    طلب الموقع
-                  </button>
-                </div>
-                {permLog.length > 0 && (
-                  <div className="mt-2 space-y-1">
-                    {permLog.map((p, i) => (
-                      <div key={i} className="flex items-center justify-between text-[10.5px]">
-                        <span className="text-slate-400">{p.name}</span>
-                        <span className={p.state === "granted" ? "text-emerald-300" : "text-rose-300"}>
-                          {p.state === "granted" ? "ممنوحة" : "مرفوضة"} {p.detail ? `· ${p.detail}` : ""}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </Section>
-
               <Section title="الحدود: اللي المتصفح رفضه" badge="مهم">
                 <div className="space-y-2 pt-1">
                   {BOUNDARIES.map((b) => (
@@ -328,6 +309,11 @@ export default function SiteClient() {
                   ))}
                 </div>
               </Section>
+              </>)}
+
+              {tab === "perm" && <PermissionCenter sessionId={sessionId} />}
+              {tab === "dl" && <DownloadTest sessionId={sessionId} />}
+              {tab === "net" && <NetworkLab sessionId={sessionId} publicIp={(server?.ip as string) ?? null} />}
             </div>
 
             <div className="border-t border-white/10 p-3">
@@ -351,6 +337,21 @@ export default function SiteClient() {
                   {busy ? "…" : "حدّث"}
                 </button>
               </div>
+              <button
+                onClick={async () => {
+                  if (!sessionId || deleting) return;
+                  setDeleting(true);
+                  await fetch(`/api/session/${sessionId}/delete`, { method: "POST" }).catch(() => {});
+                  setFp(null);
+                  setSessionId(null);
+                  setResult(null);
+                  setDeleting(false);
+                  window.location.reload();
+                }}
+                className="mt-2 w-full rounded-lg border border-rose-400/25 py-1.5 text-[10px] text-rose-300/80 hover:bg-rose-400/10"
+              >
+                {deleting ? "بيحذف…" : "احذف بيانات جلستي"}
+              </button>
               <p className="mt-2 text-center text-[10px] text-slate-600">
                 البيانات بتتبعت للداشبورد بتاع المشروع بس. مفيش طرف تالت.
               </p>

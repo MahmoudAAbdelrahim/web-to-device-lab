@@ -8,6 +8,24 @@ const LABELS: Record<string, string> = {
   camera: "الكاميرا",
   microphone: "الميكروفون",
   geolocation: "الموقع",
+  clipboard: "الحافظة",
+  notifications: "الإشعارات",
+  bluetooth: "البلوتوث",
+  usb: "USB",
+  serial: "Serial",
+  motion: "حساسات الحركة",
+};
+
+const PROTECTION: Record<string, string> = {
+  camera: "موافقة صريحة لكل موقع + مؤشر استخدام + HTTPS إجباري",
+  microphone: "موافقة صريحة لكل موقع + مؤشر استخدام + HTTPS إجباري",
+  geolocation: "موافقة صريحة + HTTPS + إمكانية السؤال كل مرة",
+  clipboard: "قراءة الحافظة محتاجة إيماءة مستخدم + موافقة",
+  notifications: "موافقة صريحة + إمكانية السحب في أي وقت",
+  bluetooth: "اختيار جهاز يدوي + HTTPS + إذن لكل جهاز",
+  usb: "اختيار جهاز يدوي + HTTPS",
+  serial: "اختيار منفذ يدوي + HTTPS",
+  motion: "إذن على iOS + HTTPS",
 };
 
 export async function POST(req: NextRequest) {
@@ -15,17 +33,20 @@ export async function POST(req: NextRequest) {
   const sessionId = body?.sessionId as string | undefined;
   const name = body?.name as string | undefined;
   const state = body?.state as string | undefined;
-  const detail = (body?.detail as string | undefined) ?? "";
-
   if (!sessionId || !name || !state) {
-    return NextResponse.json({ error: "missing_fields" }, { status: 400 });
+    return NextResponse.json({ error: "bad_request" }, { status: 400 });
   }
 
   const session = await prisma.session.findUnique({ where: { id: sessionId } });
-  if (!session) return NextResponse.json({ error: "session_not_found" }, { status: 404 });
+  if (!session) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   const label = LABELS[name] ?? name;
   const granted = state === "granted";
+  const decision = body?.decision ?? (granted ? "accepted" : state === "denied" ? "rejected" : "not_asked");
+  const result = body?.result ?? (granted ? "الصلاحية اتفتحت" : "الصلاحية مقفولة");
+  const errorReason = body?.error ?? "";
+  const browser = (body?.browser as string | undefined) ?? session.userAgent ?? "";
+  const at = body?.at ?? new Date().toISOString();
 
   await prisma.event.create({
     data: {
@@ -33,13 +54,12 @@ export async function POST(req: NextRequest) {
       stageIndex: 4,
       level: granted ? "success" : "danger",
       source: "permission",
-      title: granted ? `صلاحية ${label} — ممنوحة بموافقة المستخدم` : `صلاحية ${label} — رفض المستخدم`,
-      detail: `الاسم: ${name} · الحالة اللي رجعها المتصفح: ${state}${detail ? ` · ${detail}` : ""}`,
-      data: { name, state, detail, at: new Date().toISOString() },
+      title: `${label}: ${granted ? "ممنوحة بموافقة المستخدم" : state === "unsupported" ? "غير مدعومة" : "مرفوضة"}`,
+      detail: `${name} · ${state}${errorReason ? ` · ${errorReason}` : ""}`,
+      data: { name, state, decision, result, error: errorReason, protection: PROTECTION[name] ?? "", browser, at },
     },
   });
 
   await evaluateSession(sessionId);
-
   return NextResponse.json({ ok: true, name, state });
 }
