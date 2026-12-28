@@ -1,10 +1,14 @@
 import { NextRequest } from "next/server";
 import { getSnapshot } from "@/lib/snapshot";
+import { isAuthed } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await isAuthed())) {
+    return new Response("unauthorized", { status: 401 });
+  }
   const { id } = await params;
   const encoder = new TextEncoder();
   let closed = false;
