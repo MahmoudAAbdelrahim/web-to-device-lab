@@ -5,12 +5,14 @@ import { useCallback, useEffect, useState } from "react";
 import { collectFingerprint, type Dict } from "@/lib/fingerprint";
 import { scoreFingerprint, HARDENING_TIPS, type Uniqueness } from "@/lib/uniqueness";
 import DeviceProfile from "@/components/DeviceProfile";
+import PermissionCenter from "@/components/PermissionCenter";
 
 export default function DevicePage() {
   const [fp, setFp] = useState<Dict | null>(null);
   const [uniq, setUniq] = useState<Uniqueness | null>(null);
   const [prev, setPrev] = useState<Uniqueness | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sessionId, setSessionId] = useState<string | null>(null);
 
   const run = useCallback(async () => {
     setBusy(true);
@@ -24,6 +26,13 @@ export default function DevicePage() {
       setBusy(false);
     }
   }, [uniq]);
+
+  useEffect(() => {
+    fetch("/api/session", { method: "POST" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d?.id && setSessionId(d.id))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     run();
@@ -106,6 +115,15 @@ export default function DevicePage() {
                 </div>
               ))}
             </div>
+          </div>
+
+          <div className="card mt-4 p-4">
+            <h2 className="mb-3 text-sm font-bold">مركز اختبار الصلاحيات</h2>
+            {sessionId ? (
+              <PermissionCenter sessionId={sessionId} />
+            ) : (
+              <div className="py-6 text-center text-xs text-slate-500">بيجهّز جلسة…</div>
+            )}
           </div>
 
           <div className="card mt-4 p-4">
