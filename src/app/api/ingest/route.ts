@@ -107,5 +107,8 @@ export async function POST(req: NextRequest) {
     visits: device.visits,
     returning: device.visits > 1,
     approximate,
+    ip: session.ip,
+    country: session.country,
+    city: session.city,
   });
 }

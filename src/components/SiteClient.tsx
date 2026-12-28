@@ -70,8 +70,7 @@ export default function SiteClient() {
       });
       const json = await res.json();
       setResult(json);
-      const snap = await fetch(`/api/session/${id}`).then((r) => r.json());
-      setServer(snap?.session ?? null);
+      setServer({ ip: json?.ip ?? null, country: json?.country ?? null, city: json?.city ?? null });
     } catch {
       // ignore
     } finally {
