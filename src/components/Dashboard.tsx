@@ -184,7 +184,13 @@ export default function Dashboard({ initialSessionId }: { initialSessionId?: str
           <div className="grid gap-5 lg:grid-cols-[1.65fr_1fr]">
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-slate-300">سلسلة المراحل</h2>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-300">سلسلة المراحل</h2>
+                  <div className="mt-1 flex items-center gap-3 text-[9.5px] text-slate-500">
+                    <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> حقيقي — من الجهاز فعلاً</span>
+                    <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-violet-400" /> محاكاة — سيناريو نظري بمرجع CVE</span>
+                  </div>
+                </div>
                 <div className="flex items-center gap-2">
                   <div className="flex rounded-lg border border-white/10 p-0.5 text-[10.5px]">
                     <button
@@ -230,6 +236,25 @@ export default function Dashboard({ initialSessionId }: { initialSessionId?: str
                             </li>
                           ))}
                         </ul>
+                      )}
+
+                      {def.sim && (
+                        <div className="mt-3 rounded-xl border border-dashed border-violet-400/40 bg-violet-400/[0.06] p-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-full border border-violet-400/40 bg-violet-400/15 px-2 py-0.5 text-[9.5px] font-bold text-violet-200">
+                              محاكاة — مش تنفيذ
+                            </span>
+                            <span className="text-[11px] font-bold text-violet-100">{def.sim.title}</span>
+                          </div>
+                          <p className="mt-2 text-[11px] leading-relaxed text-slate-400">{def.sim.scenario}</p>
+                          <div className="mt-2 grid gap-1 text-[10.5px]">
+                            <div><span className="text-slate-500">نوع الثغرة: </span><span className="text-slate-300">{def.sim.vulnType}</span></div>
+                            <div><span className="text-slate-500">المرجع: </span><span className="mono text-slate-300">{def.sim.reference}</span></div>
+                          </div>
+                          <p className="mt-2 text-[9.5px] text-violet-300/70">
+                            السيناريو ده نظري: مش اتنفذ هنا، ومش هيتم. مكتوب للمقارنة الأكاديمية بس.
+                          </p>
+                        </div>
                       )}
 
                       {view === "defense" && state !== "locked" && (

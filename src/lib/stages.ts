@@ -10,6 +10,12 @@ export interface StageDef {
   wouldChange: string;
   detect: string;
   prevent: string;
+  sim?: {
+    title: string;
+    scenario: string;
+    vulnType: string;
+    reference: string;
+  };
 }
 
 /**
@@ -49,6 +55,12 @@ export const STAGES: StageDef[] = [
     wouldChange: "Sandbox Escape محتاج ثغرة في المتصفح نفسه + ثغرة في نظام التشغيل. مفيش حاجة من دول متاحة لصفحة ويب.",
     detect: "محاولات استغلال بترفع استهلاك المعالج/الذاكرة فجأة، أو crash في الـRenderer.",
   prevent: "تحديث المتصفح تلقائيًا + تشغيل المواقع في وضع معزول + تعطيل JIT للمواقع غير الموثوقة.",
+    sim: {
+    title: "Sandbox Escape",
+    scenario: "ثغرة في Chrome تسمح للصفحة تخرج من صندوق الرمل وتنفذ كود على النظام. CVE-2025-2783 اتنفذت فعليًا في مارس 2025: المستخدم ضغط لينك مخصص، ومكانش محتاج أي خطوة تانية بعدها.",
+    vulnType: "خطأ في معالجة Mojo IPC على Windows — استغلال بعد كسر الـRenderer",
+    reference: "CVE-2025-2783 — Kaspersky، مارس 2025، مستغلة فعليًا (اتصلحت في 25 مارس 2025)",
+  },
   },
   {
     index: 4,
@@ -60,6 +72,12 @@ export const STAGES: StageDef[] = [
     wouldChange: "لو اللجنة وافقت على تثبيت تطبيق ووافقت على الصلاحيات، كان ممكن نقرأ بيانات أكتر. من غير موافقة، كل حاجة مقفولة على مستوى النظام.",
     detect: "طلبات صلاحيات متكررة، أو تطبيق بيطلب صلاحيات مش متناسبة مع وظيفته.",
   prevent: "نموذج الصلاحيات + مراجعة الصلاحيات في Play Protect + عدم تثبيت مصادر غير معروفة.",
+    sim: {
+    title: "Permission Bypass + Privilege Escalation",
+    scenario: "تجاوز فلتر المسارات في ExternalStorageProvider بسبب خطأ في تطبيع Unicode، وده يسمح بالوصول لمجلدات حساسة والترقية لصلاحيات أعلى. الثغرة في CISA KEV ومحتاجة تفاعل من المستخدم.",
+    vulnType: "تجاوز فلتر مسارات + Unicode normalization → Local Elevation of Privilege",
+    reference: "CVE-2024-43093 — أندرويد، نوفمبر 2024، CISA KEV",
+  },
   },
   {
     index: 5,
@@ -71,6 +89,12 @@ export const STAGES: StageDef[] = [
     wouldChange: "لو التثبيت كان مسموح، كان هيبقى فيه تطبيق — وده كان هيتطلب صلاحيات، وكلها كانت هتظهر للمستخدم.",
     detect: "تنزيلات تلقائية من غير ضغطة، وملفات بامتدادات تنفيذية.",
   prevent: "منع التنزيل التلقائي + فحص الملفات + عدم فتح ملفات من مصادر غير معروفة.",
+    sim: {
+    title: "Zero-click execution (Drive-by RCE)",
+    scenario: "صورة WebP ملفوفة بتنفذ كود أول ما تتفك. CVE-2023-4863 كانت heap buffer overflow في libwebp بتسمح بتنفيذ كود من غير أي ضغطة — أصابت Chrome وSafari وأي تطبيق بيستخدم المكتبة.",
+    vulnType: "Heap buffer overflow في فك ترميز WebP",
+    reference: "CVE-2023-4863 — سبتمبر 2023، مستغلة فعليًا",
+  },
   },
   {
     index: 6,
@@ -93,6 +117,12 @@ export const STAGES: StageDef[] = [
     wouldChange: "لو كنا على نفس الواي فاي وكنا بنعمل ARP spoof من جهاز تاني، كان ممكن نشوف الترافيك. ده خارج المتصفح تمامًا ومش مسموح في اللجنة.",
     detect: "محاولات اتصال بعناوين داخلية، أو طلبات WebRTC غير معتادة.",
   prevent: "عزل الشبكة (VLAN) + منع mDNS من التطبيقات غير الموثوقة + جدار ناري داخلي.",
+    sim: {
+    title: "الوصول للشبكة المحلية",
+    scenario: "لو الجهاز على نفس شبكة المهاجم: ARP spoofing + DNS spoofing بيحطوا المهاجم في النص (on-path) ويشوف الترافيك غير المشفر. وده مش ممكن من المتصفح — محتاج جهاز على نفس الشبكة.",
+    vulnType: "فئة CWE-300 (Channel Accessible by Non-Endpoint) + ضعف عزل الشبكة",
+    reference: "مفيش CVE — هجمة شبكة معروفة (ARP/DNS spoofing)",
+  },
   },
   {
     index: 8,
@@ -104,6 +134,12 @@ export const STAGES: StageDef[] = [
     wouldChange: "Botnet أو Lateral Movement محتاج تنفيذ كود على الأجهزة. غير متاح من صفحة ويب.",
     detect: "تنقل بين أجهزة بنفس بيانات الدخول أو نفس الثغرة.",
   prevent: "عدم إعادة استخدام كلمات المرور + Least Privilege + Segmentation + كشف الحركة الجانبية.",
+    sim: {
+    title: "Worm / Lateral Movement",
+    scenario: "استغلال نفس الثغرة للانتشار تلقائيًا بين الأجهزة، أو إعادة استخدام بيانات دخول مسروقة للتنقل جوه الشبكة. محتاج تنفيذ كود + استمرارية على النظام.",
+    vulnType: "فئة CWE-284 (Improper Access Control) + استمرارية",
+    reference: "فئة CWE — مفيش CVE محدد",
+  },
   },
   {
     index: 9,

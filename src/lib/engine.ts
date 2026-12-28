@@ -104,17 +104,31 @@ export function computeStages(session: any, fp: Fp | undefined): Computed[] {
       : [],
   });
 
-  // 4 — Android permission model
+  // 4 — Android permission model (+ real permission requests)
+  const perms: any[] = session._permissions ?? [];
+  const grantedNames = perms.filter((p) => p.state === "granted").map((p) => p.name);
+  const deniedNames = perms.filter((p) => p.state !== "granted").map((p) => p.name);
   out.push({
     index: 4,
-    state: !started ? "locked" : hasFp ? "blocked" : "locked",
-    evidence: hasFp
+    state: !started ? "locked" : grantedNames.length ? "passed" : hasFp ? "blocked" : "locked",
+    evidence: grantedNames.length
       ? [
-          `صلاحيات ممنوحة: ${granted} · مرفوضة: ${denied} · لسه بتسأل: ${prompted}`,
-          "الكاميرا / الميكروفون / الموقع / جهات الاتصال / SMS — كلها محتاجة موافقة صريحة",
-          "المتصفح نفسه تطبيق معزول بـ UID وSELinux — نفس قيود أي تطبيق",
+          `بموافقة المستخدم: ${grantedNames.join(" · ")}`,
+          ...perms
+            .filter((p) => p.state === "granted")
+            .map((p) => `${p.name}: ${p.state}${p.detail ? ` · ${p.detail}` : ""}`),
+          deniedNames.length ? `مرفوضة: ${deniedNames.join(" · ")}` : "مفيش صلاحيات مرفوضة",
+          "الصلاحية اتفتحت بإذن صريح — مش بتجاوز",
         ]
-      : [],
+      : hasFp
+        ? [
+            `صلاحيات ممنوحة: ${granted} · مرفوضة: ${denied} · لسه بتسأل: ${prompted}`,
+            deniedNames.length
+              ? `رفض المستخدم: ${deniedNames.join(" · ")}`
+              : "الكاميرا / الميكروفون / الموقع / جهات الاتصال / SMS — كلها محتاجة موافقة صريحة",
+            "المتصفح نفسه تطبيق معزول بـ UID وSELinux — نفس قيود أي تطبيق",
+          ]
+        : [],
   });
 
   // 5 — files / APK / install
@@ -220,10 +234,16 @@ export async function evaluateSession(sessionId: string) {
     where: { sessionId, source: "download" },
     orderBy: { ts: "desc" },
   });
+  const permissionEvents = await prisma.event.findMany({
+    where: { sessionId, source: "permission" },
+    orderBy: { ts: "desc" },
+    take: 10,
+  });
   const computed = computeStages(
     {
       ...session,
       _fpCount: fpCount,
+      _permissions: permissionEvents.map((e) => e.data as any),
       _download: download
         ? {
             filename: (download.data as any)?.filename ?? "web-to-device-lab-demo.txt",
