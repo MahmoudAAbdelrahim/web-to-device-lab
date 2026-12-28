@@ -44,6 +44,20 @@ docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' lab
 | Juice Shop | نفسه | `curl -s "http://127.0.0.1:3001/rest/products/search?q=' OR 1=1--"` | نتيجة استعلام مكسور (هدف تدريب مقصود) |
 | Any.Run | عيّنة تدريبية | رفع العيّنة ومشاهدة Process tree | سلوك موثّق + IOCs |
 
+## سيناريو شبكة كامل بأمر واحد
+
+```bash
+bash lab/network-scenario.sh          # يشغّل المختبر + ينفّذ التمارين + يكتب تقرير
+bash lab/network-scenario.sh --down   # نفس الحاجة ويقفل المختبر في الآخر
+```
+
+السكربت بيعمل بالترتيب: يشغّل الحاويات → يجيب عناوين الأهداف → Nmap -sV على بورتات الخدمات القديمة →
+بانرات الخدمات (HTTP وFTP) → التقاط حزم بـtshark لو موجود → اختبار CORS وPNA على الهدف المحلي →
+يكتب كل المخرجات الحقيقية في `lab/reports/<التاريخ-الوقت>/REPORT.md` (ومعاه `capture.pcapng` لو الالتقاط اشتغل).
+
+كل الأوامر جوه السكربت موجّهة لأهداف المختبر بس. لو أداة مش متسطّبة، السكربت بيسجل إن الخطوة اتجاهلت
+ويكمّل — مش بيوقف.
+
 ## اختبار CORS وPrivate Network Access
 
 ```bash

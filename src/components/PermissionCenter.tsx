@@ -102,7 +102,7 @@ export default function PermissionCenter({ sessionId }: { sessionId: string | nu
         result:
           key === "camera"
             ? `صورة حيّة اتعرضت ${durationSec} ثانية${reason === "auto" ? " (إغلاق تلقائي)" : " (إيقاف يدوي)"} — مفيش تسجيل ومفيش تخزين`
-            : `مؤشر صوت حيّ اشتغل ${durationSec} ثانية${reason === "auto" ? " (إغلاق تلقائي)" : " (إيقاف يدوي)"} — مفيش تسجيل ومفيش تخزين`,
+            : `صوت وصورة حيّين اشتغلوا ${durationSec} ثانية${reason === "auto" ? " (إغلاق تلقائي)" : " (إيقاف يدوي)"} — مفيش تسجيل ومفيش تخزين`,
         at: new Date().toISOString(),
         durationSec,
         stored: false,
@@ -160,7 +160,7 @@ export default function PermissionCenter({ sessionId }: { sessionId: string | nu
     setBusy("microphone");
     const at = new Date().toISOString();
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: "user" } });
       streamRef.current = stream;
       liveKeyRef.current = "microphone";
       startedAtRef.current = Date.now();
@@ -169,6 +169,10 @@ export default function PermissionCenter({ sessionId }: { sessionId: string | nu
       const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
       const ctx = new Ctx();
       audioCtxRef.current = ctx;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play().catch(() => {});
+      }
       const src = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 512;
@@ -416,8 +420,8 @@ export default function PermissionCenter({ sessionId }: { sessionId: string | nu
   return (
     <div>
       <div className="mb-3 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] p-2.5 text-[10.5px] leading-relaxed text-amber-100/90">
-        الوصول حيّ ومؤقت: الكاميرا والميكروفون بيتفتحوا لمدة {LIVE_SECONDS} ثواني وبعدين بيقفلوا لوحدهم، وفيه زرار
-        «إيقاف» في أي لحظة. <b>مفيش تسجيل، مفيش تخزين، ومفيش رفع لأي صورة أو صوت</b> — كل حاجة بتفضل جوه المتصفح.
+        الوصول حيّ ومؤقت وبيبدأ لما <b>انت</b> تضغط بس: زرار «تشغيل الكاميرا» أو «تشغيل المايك (صوت وصورة)»،
+        وبعدين بيقفل لوحده بعد {LIVE_SECONDS} ثواني أو بزرار «إيقاف» في أي لحظة. <b>مفيش تسجيل، مفيش تخزين، ومفيش رفع لأي صورة أو صوت</b> — كل حاجة بتفضل جوه المتصفح.
         الاختيار دايمًا بإيدك، والرفض بيتسجل «مرفوض» ومفيش أي محاولة تجاوز.
       </div>
 
@@ -446,7 +450,15 @@ export default function PermissionCenter({ sessionId }: { sessionId: string | nu
                     disabled={busy === p.key || (live !== null && !isLive)}
                     className="rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1.5 text-[10.5px] text-cyan-200 disabled:opacity-40"
                   >
-                    {busy === p.key ? "…" : isLive ? `${left} ث` : p.live ? "شغّل الوصول الحيّ" : "اختبر"}
+                    {busy === p.key
+                      ? "…"
+                      : isLive
+                        ? `${left} ث`
+                        : p.key === "camera"
+                          ? "تشغيل الكاميرا"
+                          : p.key === "microphone"
+                            ? "تشغيل المايك (صوت وصورة)"
+                            : "اختبر"}
                   </button>
                 </div>
               </div>
@@ -462,7 +474,9 @@ export default function PermissionCenter({ sessionId }: { sessionId: string | nu
               )}
 
               {p.key === "microphone" && live === "microphone" && (
-                <div className="mt-2 rounded-lg border border-emerald-400/30 bg-black/40 p-2">
+                <div className="mt-2 overflow-hidden rounded-lg border border-emerald-400/30 bg-black">
+                  <video ref={videoRef} autoPlay muted playsInline className="h-40 w-full object-cover" />
+                  <div className="bg-black/60 p-2">
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] text-emerald-300">مستوى الصوت</span>
                     <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
@@ -470,7 +484,10 @@ export default function PermissionCenter({ sessionId }: { sessionId: string | nu
                     </div>
                     <span className="mono text-[10px] text-slate-400">{Math.round(level * 100)}%</span>
                   </div>
-                  <div className="mt-1 text-[9.5px] text-slate-500">اتكلم عادي — المؤشر بيتحرك. بيتقفل بعد {left} ثانية. مفيش تسجيل ولا تخزين.</div>
+                    <div className="mt-1 text-[9.5px] text-slate-500">
+                      صوت وصورة في نفس الوقت — اتكلم والمؤشر بيتحرك. بيتقفل بعد {left} ثانية. مفيش تسجيل ولا تخزين.
+                    </div>
+                  </div>
                 </div>
               )}
 
