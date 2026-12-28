@@ -130,7 +130,13 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
                       <span className={p.data?.state === "granted" ? "text-emerald-300" : "text-rose-300"}>{p.data?.state}</span>
                     </div>
                     <div className="text-slate-500">{p.data?.result}</div>
-                    <div className="text-slate-600">قرار المستخدم: {p.data?.decision} · {when(p.at)}{p.data?.error ? ` · ${p.data.error}` : ""}</div>
+                    <div className="text-slate-600">
+                      قرار المستخدم: {p.data?.decision} · {when(p.at)}
+                      {typeof p.data?.durationSec === "number" ? ` · المدة: ${p.data.durationSec} ثانية` : ""}
+                      {" · محتوى متخزن: "}
+                      {p.data?.stored === true ? "نعم" : "لا"}
+                      {p.data?.error ? ` · ${p.data.error}` : ""}
+                    </div>
                     {p.data?.protection && <div className="text-slate-600">الحماية: {p.data.protection}</div>}
                   </div>
                 ))}

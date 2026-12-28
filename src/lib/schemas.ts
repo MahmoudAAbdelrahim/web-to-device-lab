@@ -79,6 +79,8 @@ export type PermissionBody = {
   error?: string;
   browser?: string;
   at?: string;
+  durationSec?: number;
+  stored?: boolean;
 };
 export const permissionSchema = {
   safeParse: (v: unknown) =>
@@ -92,6 +94,8 @@ export const permissionSchema = {
         error: optStr(500),
         browser: optStr(1024),
         at: optStr(40),
+        durationSec: optNum(600),
+        stored: optBool,
       },
       v,
     ),

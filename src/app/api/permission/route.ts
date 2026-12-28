@@ -47,7 +47,9 @@ export async function POST(req: NextRequest) {
   const result = body?.result ?? (granted ? "الصلاحية اتفتحت" : "الصلاحية مقفولة");
   const errorReason = body?.error ?? "";
   const browser = (body?.browser as string | undefined) ?? session.userAgent ?? "";
-  const at = body?.at ?? new Date().toISOString();
+  const at = body.at ?? new Date().toISOString();
+  const durationSec = typeof body.durationSec === "number" ? body.durationSec : null;
+  const stored = body.stored === true;
 
   await prisma.event.create({
     data: {
@@ -57,7 +59,18 @@ export async function POST(req: NextRequest) {
       source: "permission",
       title: `${label}: ${granted ? "ممنوحة بموافقة المستخدم" : state === "unsupported" ? "غير مدعومة" : "مرفوضة"}`,
       detail: `${name} · ${state}${errorReason ? ` · ${errorReason}` : ""}`,
-      data: { name, state, decision, result, error: errorReason, protection: PROTECTION[name] ?? "", browser, at },
+      data: {
+        name,
+        state,
+        decision,
+        result,
+        error: errorReason,
+        protection: PROTECTION[name] ?? "",
+        browser,
+        at,
+        durationSec,
+        stored,
+      },
     },
   });
 
