@@ -44,6 +44,7 @@ export default function SiteClient() {
   const [server, setServer] = useState<Dict | null>(null);
   const [result, setResult] = useState<Dict | null>(null);
   const [busy, setBusy] = useState(false);
+  const [permLog, setPermLog] = useState<{ name: string; state: string; detail?: string }[]>([]);
 
   const run = useCallback(async (existingId?: string) => {
     setBusy(true);
@@ -85,6 +86,48 @@ export default function SiteClient() {
   useEffect(() => {
     run();
   }, [run]);
+
+  const reportPermission = useCallback(
+    async (name: string, state: string, detail?: string) => {
+      setPermLog((prev) => [{ name, state, detail }, ...prev]);
+      if (!sessionId) return;
+      await fetch("/api/permission", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId, name, state, detail }),
+      }).catch(() => {});
+    },
+    [sessionId]
+  );
+
+  const askCamera = useCallback(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      const track = stream.getVideoTracks()[0];
+      const detail = track?.label ? `الجهاز: ${track.label}` : "الكاميرا اتفتحت";
+      stream.getTracks().forEach((t) => t.stop());
+      await reportPermission("camera", "granted", detail);
+    } catch (e: any) {
+      await reportPermission("camera", "denied", e?.name ?? "error");
+    }
+  }, [reportPermission]);
+
+  const askLocation = useCallback(async () => {
+    if (!navigator.geolocation) {
+      await reportPermission("geolocation", "denied", "unsupported");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) =>
+        reportPermission(
+          "geolocation",
+          "granted",
+          `دقة ${Math.round(pos.coords.accuracy)} متر (الإحداثيات نفسها مش متخزنة)`
+        ),
+      (err) => reportPermission("geolocation", "denied", err.message),
+      { timeout: 12000 }
+    );
+  }, [reportPermission]);
 
   const available = fp ? Object.values(fp.features ?? {}).filter((f: any) => f?.available).length : 0;
   const total = fp ? Object.keys(fp.features ?? {}).length : 0;
@@ -237,6 +280,39 @@ export default function SiteClient() {
                     </span>
                   ))}
                 </div>
+              </Section>
+
+              <Section title="طلب صلاحية حقيقية" badge="prompt المتصفح">
+                <p className="mt-1 text-[10.5px] leading-relaxed text-slate-500">
+                  الزرارين دول بيفتحوا طلب الصلاحية الحقيقي من المتصفح. مفيش أي تجاوز: لو وافقت، الصلاحية تتفتح
+                  والمرحلة تتسجل «بموافقة المستخدم». لو رفضت، تتسجل «رفض المستخدم».
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <button
+                    onClick={askCamera}
+                    className="flex-1 rounded-lg border border-cyan-400/30 bg-cyan-400/10 py-2 text-[11px] text-cyan-200 hover:bg-cyan-400/20"
+                  >
+                    طلب صلاحية الكاميرا
+                  </button>
+                  <button
+                    onClick={askLocation}
+                    className="flex-1 rounded-lg border border-cyan-400/30 bg-cyan-400/10 py-2 text-[11px] text-cyan-200 hover:bg-cyan-400/20"
+                  >
+                    طلب الموقع
+                  </button>
+                </div>
+                {permLog.length > 0 && (
+                  <div className="mt-2 space-y-1">
+                    {permLog.map((p, i) => (
+                      <div key={i} className="flex items-center justify-between text-[10.5px]">
+                        <span className="text-slate-400">{p.name}</span>
+                        <span className={p.state === "granted" ? "text-emerald-300" : "text-rose-300"}>
+                          {p.state === "granted" ? "ممنوحة" : "مرفوضة"} {p.detail ? `· ${p.detail}` : ""}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </Section>
 
               <Section title="الحدود: اللي المتصفح رفضه" badge="مهم">
