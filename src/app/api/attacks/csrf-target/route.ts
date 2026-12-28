@@ -10,6 +10,22 @@ export async function POST(req: NextRequest) {
   const mode = String((body as any)?.mode ?? "no_token");
   const action = String((body as any)?.action ?? "delete_account").slice(0, 40);
 
+  if (mode === "cookie_no_token") {
+    const cookie = req.headers.get("cookie") ?? "";
+    const hasSession = cookie.includes("lab_session=");
+    if (!hasSession) {
+      return NextResponse.json(
+        { ok: false, action, rejected: "no_session_cookie", note: "مفيش كوكي جلسة — مفيش CSRF" },
+        { status: 401 },
+      );
+    }
+    return NextResponse.json({
+      ok: true,
+      action,
+      note: "الطلب اتنفّذ بالكوكي من غير أي token — ده CSRF كلاسيكي",
+    });
+  }
+
   if (mode === "with_token") {
     const expected = "lab-token-123";
     if (token !== expected) {
@@ -38,5 +54,11 @@ pre{background:#111827;padding:10px;border-radius:8px;direction:ltr;text-align:l
 <pre>fetch('/api/attacks/csrf-target', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({action:'delete_account', mode:'no_token'})})</pre>
 <p>نفس الطلب مع <code>mode:'with_token'</code> وtoken غلط بيرجع 403 — ده الفرق اللي الـtoken بيعمله.</p>
 </body></html>`;
-  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
+  return new Response(html, {
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      // كوكي جلسة تدريبي — بيوضّح إن الطلب بيتنفّذ بالكوكي من غير token
+      "set-cookie": "lab_session=demo-session-123; Path=/; SameSite=Lax",
+    },
+  });
 }

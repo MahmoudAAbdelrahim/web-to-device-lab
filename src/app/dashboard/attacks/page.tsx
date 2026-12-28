@@ -29,7 +29,7 @@ export default async function AttacksPage() {
             <Link href="/dashboard" className="text-[11px] text-slate-400 hover:text-white">← الداشبورد</Link>
             <h1 className="mt-1 text-xl font-black">ديموهات الهجوم — على أهداف المختبر بس</h1>
             <p className="mt-1 max-w-3xl text-[11.5px] leading-relaxed text-slate-400">
-              أربع ديموهات حقيقية، كلها موجّهة لأهداف المختبر المحلية. مفيش أي هدف خارجي، ومفيش أي تغيير على بيانات
+              خمس ديموهات متقدمة، كلها موجّهة لأهداف المختبر المحلية. مفيش أي هدف خارجي، ومفيش أي تغيير على بيانات
               حقيقية. كل ديمو فيه زرار «سجّل النتيجة» بيخزّن المحاولة في قاعدة البيانات وتظهر في تقرير الجلسة.
             </p>
             <div className="mt-3 rounded-xl border border-rose-400/25 bg-rose-400/[0.06] p-3 text-[11px] leading-relaxed text-rose-100/90">

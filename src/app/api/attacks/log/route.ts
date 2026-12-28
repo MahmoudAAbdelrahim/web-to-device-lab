@@ -6,10 +6,11 @@ import { badRequest, str, run } from "@/lib/schemas";
 export const dynamic = "force-dynamic";
 
 const DEMOS: Record<string, string> = {
-  clickjacking: "Clickjacking — إطار شفاف فوق زرار",
+  stored_xss: "Stored XSS ← سرقة جلسة ← استيلاء على الحساب",
+  clickjacking: "Clickjacking متسلسل — إطار شفاف",
+  csrf: "CSRF — طلب بجلسة الضحية",
+  dns_rebinding: "DNS Rebinding — وصول لخدمة محلية",
   ui_redressing: "UI Redressing — نافذة صلاحية مزيفة",
-  csrf: "CSRF — طلب بدون token",
-  xss: "XSS — تمرين Juice Shop",
 };
 
 export async function POST(req: NextRequest) {
