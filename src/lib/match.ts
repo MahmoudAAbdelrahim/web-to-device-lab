@@ -34,11 +34,13 @@ export function similarity(a: any, b: any): number {
     [a?.audio?.hash, b?.audio?.hash],
   ];
   let matches = 0;
+  let counted = 0;
   for (const [x, y] of pairs) {
     if (x === undefined || x === null || x === "" || x === 0) continue;
+    counted++;
     if (String(x) === String(y)) matches++;
   }
-  return matches / pairs.length;
+  return counted ? matches / counted : 0;
 }
 
 export function isSameDevice(a: any, b: any, ipA: string | null, ipB: string | null): boolean {
