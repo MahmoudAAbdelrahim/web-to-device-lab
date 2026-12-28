@@ -57,7 +57,10 @@ export default function Dashboard({ initialSessionId }: { initialSessionId?: str
     const json = await fetch("/api/sessions").then((r) => r.json()).catch(() => null);
     if (json?.sessions) {
       setSessions(json.sessions);
-      if (!id && json.sessions[0]) setId(json.sessions[0].id);
+      if (!id && json.sessions.length) {
+        const withDevice = json.sessions.find((x: any) => x.deviceHash);
+        setId((withDevice ?? json.sessions[0]).id);
+      }
     }
   }, [id]);
 
