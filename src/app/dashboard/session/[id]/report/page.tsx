@@ -190,6 +190,29 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             </div>
           </section>
 
+          <section className={`${box} mt-3`}>
+            <h2 className={h}>٧. مرجع التقنيات</h2>
+            <p className="text-[11px] leading-relaxed text-slate-400">
+              الجلسة دي بتوثّق الطبقة الأولى (المتصفح) والثانية (التنزيل) بقياس فعلي. الـ20 تقنية اللي بيغطيها التقرير
+              — تعريف وطريقة عمل وشروط استغلال ونموذج تهديد ومرجع CVE/CWE وطرق كشف ومنع — موجودة في صفحة
+              <a href="/dashboard/techniques" className="mx-1 text-cyan-300 hover:underline">مرجع التقنيات</a>
+              وفي <span className="font-mono text-slate-300">docs/TECHNIQUES.md</span>.
+            </p>
+            <div className="mt-2 grid gap-1.5 sm:grid-cols-4">
+              {[
+                ["1. Browser Security", "صندوق الرمل · Same-Origin · الصلاحيات"],
+                ["2. Browser Download", "التنزيل · النوع · المصدر"],
+                ["3. OS Security", "العزل · الصلاحيات · التوقيع"],
+                ["4. Network Security", "العزل · البروكسي · الموارد المحلية"],
+              ].map(([n, d]) => (
+                <div key={n} className="rounded-lg border border-white/10 bg-white/[0.02] p-2">
+                  <div className="text-[10px] font-bold text-slate-200">{n}</div>
+                  <div className="mt-0.5 text-[9.5px] text-slate-500">{d}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+
           <p className="mt-4 text-center text-[9.5px] text-slate-600">
             تقرير من Web-to-Device Security Lab · كل القيم متجمعة من المتصفح بموافقة المستخدم · مفيش تنفيذ أو استغلال.
           </p>

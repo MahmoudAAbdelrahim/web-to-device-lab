@@ -166,6 +166,9 @@ export default function Dashboard({ initialSessionId }: { initialSessionId?: str
                   تقرير الجلسة
                 </a>
               )}
+              <a href="/dashboard/techniques" className="rounded-full border border-white/15 px-3 py-1.5 text-[11px] text-slate-300 hover:bg-white/5">
+                مرجع التقنيات
+              </a>
               <a href="/runbook" className="rounded-full border border-white/15 px-3 py-1.5 text-[11px] text-slate-300 hover:bg-white/5">
                 دليل العرض
               </a>
