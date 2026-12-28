@@ -1,11 +1,11 @@
 // تحقق من الـpayload بدون أي اعتماديات خارجية (نسخة مصغّرة بنفس فكرة Zod:
 // safeParse + رسائل أخطاء بالحقل). أي payload مش مطابق بيرجع 400 قبل المنطق أو قاعدة البيانات.
-type Issue = { path: string; message: string };
-type Result<T> = { success: true; data: T } | { success: false; error: { issues: Issue[] } };
+export type Issue = { path: string; message: string };
+export type Result<T> = { success: true; data: T } | { success: false; error: { issues: Issue[] } };
 
-type Shape = Record<string, (v: unknown) => string | null>;
+export type Shape = Record<string, (v: unknown) => string | null>;
 
-function run<T>(shape: Shape, input: unknown): Result<T> {
+export function run<T>(shape: Shape, input: unknown): Result<T> {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return { success: false, error: { issues: [{ path: "body", message: "must be an object" }] } };
   }
@@ -21,7 +21,7 @@ function run<T>(shape: Shape, input: unknown): Result<T> {
   return { success: true, data: out as T };
 }
 
-const str = (min: number, max: number) => (v: unknown) =>
+export const str = (min: number, max: number) => (v: unknown) =>
   v === undefined ? null : typeof v !== "string" ? "must be a string" : v.length < min ? `min ${min} chars` : v.length > max ? `max ${max} chars` : null;
 
 const optStr = (max: number) => (v: unknown) => (v === undefined ? null : typeof v !== "string" ? "must be a string" : v.length > max ? `max ${max} chars` : null);

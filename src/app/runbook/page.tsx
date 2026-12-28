@@ -224,6 +224,40 @@ export default function RunbookPage() {
             </div>
           </section>
 
+          <section className="mt-10 rounded-2xl border border-rose-400/25 bg-rose-400/[0.06] p-4">
+            <h2 className="text-sm font-bold text-rose-200">إزاي تعرض الديموهات قدام اللجنة</h2>
+            <p className="mt-2 text-[12px] leading-relaxed text-rose-100/85">
+              افتح <span className="font-mono">/dashboard/attacks</span> واختار الجلسة اللي هتسجل فيها. الترتيب:
+            </p>
+            <ol className="mt-2 list-decimal space-y-1.5 pr-5 text-[12px] leading-relaxed text-rose-100/85">
+              <li>
+                <b>Clickjacking:</b> سيب الإطار على الهدف غير المحمي، وحرّك شفافية الإطار لـ0% الأول عشان يشوفوا الزرار
+                المموّه، وبعدين ارجعها لـ25%. اضغط «اعرض التفاصيل» — الضغطة بتروح للهدف. بعدين اضغط «بدّل للهدف المحمي»
+                وسيبهم يشوفوا المتصفح بيرفض يعرض الإطار. الجملة: «الترويسة الواحدة دي هي الفرق بين موقع بيتسرق منه
+                نقرات وموقع لأ».
+              </li>
+              <li>
+                <b>UI Redressing:</b> افتح النافذة المزيفة واقفلها. الجملة: «دي مجرد HTML — أي حد يعملها. المتصفح
+                الحقيقي بيرسم نافذته بره الصفحة، فمفيش صفحة تقدر تقلّدها».
+              </li>
+              <li>
+                <b>CSRF:</b> اضغط «نفّذ بدون token» (200) وبعدين «بـtoken غلط» (403). الجملة: «الفرق سطر واحد في الكود —
+                token بيتحقق منه السيرفر».
+              </li>
+              <li>
+                <b>XSS:</b> ده بيتم محليًا على Juice Shop (docker compose في lab/). ورّي الخطوات من دليل الأدوات.
+              </li>
+              <li>
+                بعد كل ديمو اضغط <b>«سجّل النتيجة»</b> — النتيجة بتتخزن في قاعدة البيانات وبتظهر في تقرير الجلسة تحت
+                «محاولات الهجوم»، وتقدر تصدّر التقرير PDF أو CSV قدامهم.
+              </li>
+            </ol>
+            <p className="mt-2 text-[11.5px] leading-relaxed text-rose-100/70">
+              لو سألوا «هل ده بيدّي صلاحيات من غير علم المستخدم؟» الإجابة: لأ. Clickjacking وCSRF بيعملوا أفعال في
+              موقع تاني، مش بيقروا كاميرا ولا ميكروفون. نافذة الصلاحية الحقيقية مش بتتقبل التأطير وبتطلب تفاعل حقيقي.
+            </p>
+          </section>
+
           <section className="mt-10 rounded-2xl border border-cyan-400/25 bg-cyan-400/[0.06] p-4">
             <h2 className="text-sm font-bold text-cyan-200">لو اللجنة سألت عن مرجع التقنيات</h2>
             <p className="mt-2 text-[12px] leading-relaxed text-cyan-100/85">

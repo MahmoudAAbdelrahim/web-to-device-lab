@@ -35,6 +35,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   }
 
   const fp: any = session.fingerprints[0]?.data ?? null;
+  const attacks = session.events.filter((e) => e.source === "attack");
   const perms = session.events.filter((e) => e.source === "permission").map((e) => ({ at: e.ts, data: e.data as any }));
   const downloads = session.events.filter((e) => e.source === "download").map((e) => ({ at: e.ts, data: e.data as any }));
   const network = session.events.filter((e) => e.source === "network").slice(-1)[0];
@@ -191,7 +192,32 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           </section>
 
           <section className={`${box} mt-3`}>
-            <h2 className={h}>٧. مرجع التقنيات</h2>
+            <h2 className={h}>٧. محاولات الهجوم (ديموهات المختبر)</h2>
+            {attacks.length === 0 ? (
+              <p className="text-[11px] text-slate-500">
+                مفيش محاولات مسجلة في الجلسة دي. تقدر تسجلها من صفحة الديموهات.
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {attacks.map((a) => (
+                  <div key={a.id} className="rounded-lg border border-white/10 bg-white/[0.02] px-2.5 py-1.5">
+                    <div className="flex justify-between gap-2 text-[10px] text-slate-500">
+                      <span>{when(a.ts)}</span>
+                      <span className="font-mono">{String((a.data as any)?.demo ?? "")}</span>
+                    </div>
+                    <div className="text-[11.5px] text-slate-200">{a.title}</div>
+                    {a.detail && <div className="text-[10.5px] text-slate-400">{a.detail}</div>}
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="mt-2 text-[10px] text-slate-500">
+              الديموهات على أهداف المختبر المحلية فقط: Clickjacking · UI Redressing · CSRF · XSS.
+            </p>
+          </section>
+
+          <section className={`${box} mt-3`}>
+            <h2 className={h}>٨. مرجع التقنيات</h2>
             <p className="text-[11px] leading-relaxed text-slate-400">
               الجلسة دي بتوثّق الطبقة الأولى (المتصفح) والثانية (التنزيل) بقياس فعلي. الـ20 تقنية اللي بيغطيها التقرير
               — تعريف وطريقة عمل وشروط استغلال ونموذج تهديد ومرجع CVE/CWE وطرق كشف ومنع — موجودة في صفحة
