@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { STAGES, STATE_LABEL, type StageState } from "@/lib/stages";
+import DeviceProfile from "@/components/DeviceProfile";
 
 type Snapshot = {
   session: {
@@ -259,6 +260,19 @@ export default function Dashboard({ initialSessionId }: { initialSessionId?: str
                     لسه مفيش بصمة. افتح الموقع من الموبايل واترك الصفحة ثانيتين.
                   </p>
                 )}
+              </div>
+
+              <div className="card p-4">
+                <details>
+                  <summary className="cursor-pointer text-sm font-bold">بروفايل الجهاز الكامل</summary>
+                  <div className="mt-3">
+                    {fp ? (
+                      <DeviceProfile fp={fp} compact />
+                    ) : (
+                      <p className="text-[11px] text-slate-500">لسه مفيش بصمة.</p>
+                    )}
+                  </div>
+                </details>
               </div>
 
               <div className="card p-4">

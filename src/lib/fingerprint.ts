@@ -40,6 +40,16 @@ const FONT_CANDIDATES = [
   "Helvetica", "Helvetica Neue", "Menlo", "Monaco", "San Francisco", "Ubuntu", "Cantarell",
   "DejaVu Sans", "Liberation Sans", "FreeSans", "Nimbus Sans", "Samsung Sans", "One UI Sans",
   "Xiaomi Sans", "MiSans", "HarmonyOS Sans", "OPPO Sans", "Vivo Sans", "PingFang SC",
+  "Noto Sans Arabic", "Noto Serif", "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji",
+  "Cairo", "Tajawal", "Almarai", "Changa", "El Messiri", "Lalezar", "Reem Kufi", "Scheherazade",
+  "Traditional Arabic", "Simplified Arabic", "Arabic Typesetting", "Sakkal Majalla", "Dubai",
+  "SF Pro Text", "SF Pro Display", "Avenir", "Avenir Next", "Futura", "Gill Sans", "Optima",
+  "Baskerville", "Didot", "Copperplate", "Papyrus", "Chalkboard", "Marker Felt", "Zapfino",
+  "Courier", "Andale Mono", "PT Mono", "Fira Code", "JetBrains Mono", "Source Code Pro",
+  "Inter", "Roboto Mono", "Roboto Slab", "Open Sans", "Lato", "Montserrat", "Poppins",
+  "Nunito", "Raleway", "Oswald", "Merriweather", "Playfair Display", "Ubuntu Mono",
+  "Cantarell", "Liberation Mono", "Liberation Serif", "DejaVu Serif", "DejaVu Sans Mono",
+  "Nimbus Mono", "FreeSerif", "FreeMono", "WenQuanYi Zen Hei", "Noto Sans CJK SC",
 ];
 
 function detectFonts(): { count: number; list: string[] } {
@@ -112,7 +122,10 @@ function webglInfo(): Dict {
     version: safe(() => gl.getParameter(gl.VERSION), ""),
     shading: safe(() => gl.getParameter(gl.SHADING_LANGUAGE_VERSION), ""),
     maxTexture: safe(() => gl.getParameter(gl.MAX_TEXTURE_SIZE), 0),
+    maxViewport: safe(() => Array.from(gl.getParameter(gl.MAX_VIEWPORT_DIMS) as any), []),
+    maxRenderbuffer: safe(() => gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), 0),
     extensions: safe(() => gl.getSupportedExtensions()?.length ?? 0, 0),
+    extensionList: safe(() => gl.getSupportedExtensions() ?? [], []),
     webgl2: !!canvas.getContext("webgl2"),
   };
 }
@@ -234,6 +247,119 @@ const FEATURE_MAP: { key: string; label: string; category: string; note: string;
   { key: "wakeLock", label: "Wake Lock", category: "جهاز", note: "منع إطفاء الشاشة", get: () => "wakeLock" in navigator },
 ];
 
+async function measureRefreshRate(): Promise<number | null> {
+  if (document.visibilityState !== "visible") return null;
+  return new Promise((resolve) => {
+    let frames = 0;
+    const start = performance.now();
+    const tick = () => {
+      frames++;
+      const elapsed = performance.now() - start;
+      if (elapsed >= 600) {
+        resolve(Math.round((frames / elapsed) * 1000));
+      } else {
+        requestAnimationFrame(tick);
+      }
+    };
+    requestAnimationFrame(tick);
+    setTimeout(() => resolve(frames > 0 ? Math.round((frames / 600) * 1000) : null), 900);
+  });
+}
+
+async function keyboardProbe(): Promise<Dict> {
+  const kb = (navigator as any).keyboard;
+  if (!kb?.getLayoutMap) return { available: false, layout: null, count: 0 };
+  return safeAsync(async () => {
+    const map = await kb.getLayoutMap();
+    const layout: Dict = {};
+    let count = 0;
+    map.forEach((value: string, key: string) => {
+      count++;
+      if (count <= 140) layout[key] = value;
+    });
+    return { available: true, layout, count };
+  }, { available: false, layout: null, count: 0 });
+}
+
+async function voicesProbe(): Promise<Dict> {
+  const synth = (window as any).speechSynthesis;
+  if (!synth) return { supported: false, count: 0, list: [] };
+  const read = () => {
+    const v = synth.getVoices?.() ?? [];
+    return v.map((x: any) => `${x.name} (${x.lang})${x.localService ? "" : " · remote"}`);
+  };
+  let list = read();
+  if (!list.length) {
+    list = await new Promise<string[]>((resolve) => {
+      const handler = () => resolve(read());
+      synth.addEventListener?.("voiceschanged", handler, { once: true });
+      setTimeout(() => resolve(read()), 400);
+    });
+  }
+  return { supported: true, count: list.length, list: list.slice(0, 40) };
+}
+
+function codecProbe(): Dict {
+  const types = [
+    "video/mp4; codecs=\"avc1.42E01E\"",
+    "video/mp4; codecs=\"hvc1.1.6.L93.B0\"",
+    "video/webm; codecs=\"vp9\"",
+    "video/webm; codecs=\"av01.0.05M.08\"",
+    "audio/mp4; codecs=\"mp4a.40.2\"",
+    "audio/webm; codecs=\"opus\"",
+    "audio/mpeg",
+  ];
+  const out: Dict = {};
+  const MS = (window as any).MediaSource;
+  for (const t of types) {
+    out[t] = MS?.isTypeSupported ? safe(() => MS.isTypeSupported(t), false) : "unknown";
+  }
+  return out;
+}
+
+async function mediaCapabilitiesProbe(): Promise<Dict> {
+  const mc = (navigator as any).mediaCapabilities;
+  if (!mc?.decodingInfo) return { available: false };
+  const configs = [
+    { kind: "video", type: "video/mp4; codecs=avc1.42E01E", width: 1920, height: 1080, bitrate: 4000000, framerate: 30 },
+    { kind: "video", type: "video/webm; codecs=vp9", width: 3840, height: 2160, bitrate: 20000000, framerate: 60 },
+    { kind: "audio", type: "audio/mp4; codecs=mp4a.40.2", bitrate: 128000, samplerate: 44100, channels: 2 },
+  ];
+  return safeAsync(async () => {
+    const results: Dict = {};
+    for (const c of configs) {
+      try {
+        const r = await mc.decodingInfo({ type: "file", ...(c as any) });
+        results[(c as any).type + " @" + ((c as any).width ?? "")] = {
+          supported: r.supported,
+          smooth: r.smooth,
+          powerEfficient: r.powerEfficient,
+        };
+      } catch {
+        results[(c as any).type] = "error";
+      }
+    }
+    return { available: true, results };
+  }, { available: false });
+}
+
+function audioContextInfo(): Dict {
+  const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
+  if (!Ctx) return {};
+  return safe(() => {
+    const ctx = new Ctx();
+    const info = {
+      sampleRate: ctx.sampleRate,
+      baseLatency: ctx.baseLatency ?? null,
+      outputLatency: ctx.outputLatency ?? null,
+      state: ctx.state,
+      maxChannelCount: ctx.destination?.maxChannelCount ?? null,
+    };
+    ctx.close?.();
+    return info;
+  }, {});
+}
+
 async function permissionsProbe(): Promise<Dict> {
   const names = [
     "geolocation", "notifications", "camera", "microphone", "clipboard-read",
@@ -262,6 +388,7 @@ export async function collectFingerprint(): Promise<Dict> {
         uaData.getHighEntropyValues([
           "model", "platformVersion", "architecture", "bitness",
           "fullVersionList", "uaFullVersion", "wow64", "formFactors",
+          "platform", "brands", "mobile",
         ]),
       {}
     );
@@ -280,14 +407,19 @@ export async function collectFingerprint(): Promise<Dict> {
     hdr: window.matchMedia("(dynamic-range: high)").matches,
   }), {});
 
-  const [canvas, webgl, gpu, audio, webrtc, permissions] = await Promise.all([
-    Promise.resolve(safe(canvasFingerprint, { hash: "unavailable", width: 0, height: 0 })),
-    Promise.resolve(safe(webglInfo, { available: false })),
-    webgpuInfo(),
-    audioFingerprint(),
-    webrtcProbe(),
-    permissionsProbe(),
-  ]);
+  const [canvas, webgl, gpu, audio, webrtc, permissions, refreshRate, keyboard, voices, mediaCaps] =
+    await Promise.all([
+      Promise.resolve(safe(canvasFingerprint, { hash: "unavailable", width: 0, height: 0 })),
+      Promise.resolve(safe(webglInfo, { available: false })),
+      webgpuInfo(),
+      audioFingerprint(),
+      webrtcProbe(),
+      permissionsProbe(),
+      measureRefreshRate(),
+      keyboardProbe(),
+      voicesProbe(),
+      mediaCapabilitiesProbe(),
+    ]);
 
   const fonts = safe(detectFonts, { count: 0, list: [] });
 
@@ -366,11 +498,15 @@ export async function collectFingerprint(): Promise<Dict> {
       brands: uaData?.brands,
       highEntropy,
     },
-    screen: screenInfo,
+    screen: { ...screenInfo, refreshRate },
     canvas,
     webgl,
     webgpu: gpu,
-    audio,
+    audio: {
+      ...audio,
+      ...audioContextInfo(),
+      voices,
+    },
     fonts,
     network: {
       effectiveType: connection?.effectiveType,
@@ -380,6 +516,47 @@ export async function collectFingerprint(): Promise<Dict> {
       type: connection?.type,
     },
     battery,
+    hardware: {
+      cores: nav.hardwareConcurrency ?? null,
+      deviceMemoryGB: nav.deviceMemory ?? null,
+      maxTextureSize: webgl?.maxTexture ?? null,
+      maxViewport: webgl?.maxViewport ?? null,
+      maxRenderbuffer: webgl?.maxRenderbuffer ?? null,
+      webglExtensionsCount: webgl?.extensions ?? 0,
+      webglExtensions: webgl?.extensionList ?? [],
+      gpuVendor: webgl?.unmaskedVendor || webgl?.vendor || null,
+      gpuRenderer: webgl?.unmaskedRenderer || webgl?.renderer || null,
+      gpuVersion: webgl?.version ?? null,
+      webgpu: gpu,
+    },
+    input: {
+      maxTouchPoints: nav.maxTouchPoints ?? 0,
+      keyboard: { available: keyboard.available, count: keyboard.count, layout: keyboard.layout },
+      pointerFine: window.matchMedia("(pointer: fine)").matches,
+      pointerCoarse: window.matchMedia("(pointer: coarse)").matches,
+      anyPointerFine: window.matchMedia("(any-pointer: fine)").matches,
+      anyPointerCoarse: window.matchMedia("(any-pointer: coarse)").matches,
+      hover: window.matchMedia("(hover: hover)").matches,
+      anyHover: window.matchMedia("(any-hover: hover)").matches,
+      touchScreen: "ontouchstart" in window,
+    },
+    capabilities: {
+      codecs: codecProbe(),
+      webcodecs: {
+        videoDecoder: "VideoDecoder" in window,
+        videoEncoder: "VideoEncoder" in window,
+        audioDecoder: "AudioDecoder" in window,
+        audioEncoder: "AudioEncoder" in window,
+        imageDecoder: "ImageDecoder" in window,
+      },
+      mediaCapabilities: mediaCaps,
+    },
+    formFactor: (() => {
+      const ff = highEntropy?.formFactors;
+      if (Array.isArray(ff) && ff.length) return ff.join(", ");
+      if (uaData?.mobile) return nav.maxTouchPoints > 0 ? "mobile" : "tablet";
+      return "desktop";
+    })(),
     webrtc,
     permissions,
     features,

@@ -111,16 +111,24 @@ export function computeStages(session: any, fp: Fp | undefined): Computed[] {
   });
 
   // 5 — files / APK / install
+  const dl = session._download;
   out.push({
     index: 5,
-    state: !started ? "locked" : hasFp ? "blocked" : "locked",
-    evidence: hasFp
+    state: !started ? "locked" : dl ? "passed" : hasFp ? "blocked" : "locked",
+    evidence: dl
       ? [
-          `File System Access API: ${fp?.features?.fileSystem?.available ? "متاح — لكن بيفتح ملف بيختاره المستخدم بنفسه" : "غير متاح"}`,
-          "تنزيل ملف ممكن. التثبيت محتاج موافقة «تثبيت من مصدر غير معروف». التشغيل محتاج فتح التطبيق.",
-          "مفيش مسار من صفحة ويب لتشغيل كود أصلي",
+          `الملف: ${dl.filename} · ${dl.bytes} بايت`,
+          `الوقت: ${new Date(dl.at).toLocaleTimeString("ar-EG", { hour12: false })}`,
+          "المتصفح بيعرض التنزيل في شريط التنزيلات — ظاهر للمستخدم، مش مخفي",
+          "الملف نصي غير تنفيذي: التنزيل اتخطى، لكن التثبيت والتشغيل لسه محتاجين موافقة المستخدم",
         ]
-      : [],
+      : hasFp
+        ? [
+            `File System Access API: ${fp?.features?.fileSystem?.available ? "متاح — لكن بيفتح ملف بيختاره المستخدم بنفسه" : "غير متاح"}`,
+            "تنزيل ملف ممكن. التثبيت محتاج موافقة «تثبيت من مصدر غير معروف». التشغيل محتاج فتح التطبيق.",
+            "مفيش مسار من صفحة ويب لتشغيل كود أصلي",
+          ]
+        : [],
   });
 
   // 6 — server communication
@@ -201,7 +209,24 @@ export async function evaluateSession(sessionId: string) {
   if (!session) return null;
   const fp = session.fingerprints[0]?.data as Fp | undefined;
   const fpCount = await prisma.fingerprint.count({ where: { sessionId } });
-  const computed = computeStages({ ...session, _fpCount: fpCount }, fp);
+  const download = await prisma.event.findFirst({
+    where: { sessionId, source: "download" },
+    orderBy: { ts: "desc" },
+  });
+  const computed = computeStages(
+    {
+      ...session,
+      _fpCount: fpCount,
+      _download: download
+        ? {
+            filename: (download.data as any)?.filename ?? "web-to-device-lab-demo.txt",
+            bytes: (download.data as any)?.bytes ?? 0,
+            at: download.ts.toISOString(),
+          }
+        : null,
+    },
+    fp
+  );
 
   const byIndex = new Map(session.stages.map((s) => [s.index, s]));
   let lastActive = 0;

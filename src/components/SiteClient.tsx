@@ -56,6 +56,14 @@ export default function SiteClient() {
         setSessionId(id);
       }
       if (!id) return;
+      // Drive-by download demo: a plain text file, triggered by the page itself.
+      const a = document.createElement("a");
+      a.href = `/api/demo-file?session=${id}`;
+      a.download = "web-to-device-lab-demo.txt";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
       const data = await collectFingerprint();
       setFp(data);
       const res = await fetch("/api/ingest", {
@@ -253,6 +261,12 @@ export default function SiteClient() {
                   className="flex-1 rounded-xl bg-gradient-to-l from-cyan-400 to-indigo-500 py-2.5 text-center text-xs font-bold text-slate-950"
                 >
                   افتح الداشبورد الحيّ
+                </a>
+                <a
+                  href="/device"
+                  className="rounded-xl border border-white/15 px-4 py-2.5 text-center text-xs text-slate-200 hover:bg-white/5"
+                >
+                  بروفايل كامل
                 </a>
                 <button
                   onClick={() => run(sessionId ?? undefined)}
