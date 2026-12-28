@@ -83,48 +83,6 @@ export default function SiteClient() {
     run();
   }, [run]);
 
-  const reportPermission = useCallback(
-    async (name: string, state: string, detail?: string) => {
-      setPermLog((prev) => [{ name, state, detail }, ...prev]);
-      if (!sessionId) return;
-      await fetch("/api/permission", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, name, state, detail }),
-      }).catch(() => {});
-    },
-    [sessionId]
-  );
-
-  const askCamera = useCallback(async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-      const track = stream.getVideoTracks()[0];
-      const detail = track?.label ? `الجهاز: ${track.label}` : "الكاميرا اتفتحت";
-      stream.getTracks().forEach((t) => t.stop());
-      await reportPermission("camera", "granted", detail);
-    } catch (e: any) {
-      await reportPermission("camera", "denied", e?.name ?? "error");
-    }
-  }, [reportPermission]);
-
-  const askLocation = useCallback(async () => {
-    if (!navigator.geolocation) {
-      await reportPermission("geolocation", "denied", "unsupported");
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) =>
-        reportPermission(
-          "geolocation",
-          "granted",
-          `دقة ${Math.round(pos.coords.accuracy)} متر (الإحداثيات نفسها مش متخزنة)`
-        ),
-      (err) => reportPermission("geolocation", "denied", err.message),
-      { timeout: 12000 }
-    );
-  }, [reportPermission]);
-
   const available = fp ? Object.values(fp.features ?? {}).filter((f: any) => f?.available).length : 0;
   const total = fp ? Object.keys(fp.features ?? {}).length : 0;
 
