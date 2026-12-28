@@ -245,7 +245,7 @@ export async function evaluateSession(sessionId: string) {
       ...session,
       _fpCount: fpCount,
       _permissions: permissionEvents.map((e) => e.data as any),
-      _download: downloadStarted
+      _download: download && downloadStarted
         ? {
             filename: (download.data as any)?.filename ?? "web-to-device-lab-demo.txt",
             bytes: (download.data as any)?.bytes ?? 0,
