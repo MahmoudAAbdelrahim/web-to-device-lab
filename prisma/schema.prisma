@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id           String        @id @default(cuid())
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  status       String        @default("idle")
+  currentStage Int           @default(0)
+  ip           String?
+  country      String?
+  city         String?
+  userAgent    String?
+  deviceHash   String?
+  label        String?
+  stages       Stage[]
+  events       Event[]
+  fingerprints Fingerprint[]
+
+  @@index([createdAt])
+}
+
+model Stage {
+  id        String    @id @default(cuid())
+  sessionId String
+  session   Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  index     Int
+  state     String    @default("locked")
+  evidence  Json?
+  startedAt DateTime?
+  endedAt   DateTime?
+
+  @@unique([sessionId, index])
+}
+
+model Event {
+  id         String   @id @default(cuid())
+  sessionId  String
+  session    Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  ts         DateTime @default(now())
+  stageIndex Int?
+  level      String   @default("info")
+  source     String   @default("system")
+  title      String
+  detail     String?
+  data       Json?
+
+  @@index([sessionId, ts])
+}
+
+model Fingerprint {
+  id        String   @id @default(cuid())
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  hash      String
+  data      Json
+  ip        String?
+  ua        String?
+
+  @@index([hash])
+}
+
+model Device {
+  hash          String   @id
+  firstSeen     DateTime @default(now())
+  lastSeen      DateTime @default(now())
+  visits        Int      @default(1)
+  label         String?
+  lastSessionId String?
+  lastIp        String?
+}
