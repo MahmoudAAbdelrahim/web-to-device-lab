@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { evaluateSession } from "@/lib/engine";
 import { isAuthed } from "@/lib/auth";
+import { hitLimit } from "@/lib/ratelimit";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,14 @@ function clientIp(req: NextRequest): string {
 }
 
 export async function POST(req: NextRequest) {
+  const lim = hitLimit(`session:${clientIp(req)}`, 30, 60_000);
+  if (!lim.allowed) {
+    return NextResponse.json(
+      { error: "rate_limited", retryAfter: lim.retryAfterSec },
+      { status: 429, headers: { "retry-after": String(lim.retryAfterSec) } },
+    );
+  }
+
   const ip = clientIp(req);
   const ua = req.headers.get("user-agent") ?? "";
   const country = req.headers.get("x-vercel-ip-country") ?? null;

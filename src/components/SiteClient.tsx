@@ -40,6 +40,9 @@ function Section({ title, badge, children }: { title: string; badge?: string; ch
   );
 }
 
+// الواجهة العامة بقت شكل متجر عادي: الجمع شغال، لكن لوحة «ما وراء الموقع» مش معروضة.
+const SHOW_PANEL = false;
+
 export default function SiteClient() {
   const [open, setOpen] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -84,6 +87,8 @@ export default function SiteClient() {
 
   const available = fp ? Object.values(fp.features ?? {}).filter((f: any) => f?.available).length : 0;
   const total = fp ? Object.keys(fp.features ?? {}).length : 0;
+
+  if (!SHOW_PANEL) return null;
 
   return (
     <>
@@ -298,7 +303,11 @@ export default function SiteClient() {
                 onClick={async () => {
                   if (!sessionId || deleting) return;
                   setDeleting(true);
-                  await fetch(`/api/session/${sessionId}/delete`, { method: "POST" }).catch(() => {});
+                  const token = localStorage.getItem(`wtd_del_${sessionId}`) ?? "";
+                  await fetch(`/api/session/${sessionId}/delete`, {
+                    method: "POST",
+                    headers: token ? { "x-session-token": token } : {},
+                  }).catch(() => {});
                   setFp(null);
                   setSessionId(null);
                   setResult(null);

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { evaluateSession } from "@/lib/engine";
 import { badRequest, str, run } from "@/lib/schemas";
+import { isAuthed } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,9 @@ const DEMOS: Record<string, string> = {
 };
 
 export async function POST(req: NextRequest) {
+  if (!(await isAuthed())) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   const raw = await req.json().catch(() => null);
   const check = run<{ demo: string; result: string; notes?: string; sessionId?: string }>(
     { demo: str(3, 64), result: str(2, 400), notes: str(0, 1000), sessionId: str(6, 64) },

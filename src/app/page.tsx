@@ -16,14 +16,14 @@ export default function Home() {
       <div className="glow">
         <div className="mx-auto max-w-6xl px-5">
           <div className="flex items-center justify-between border-b border-white/10 py-4 text-[13px]">
-            <div className="flex items-center gap-2 text-amber-300/90">
-              <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-amber-400" />
-              بيئة تدريب معملية — الموقع ده بيوضّح كل حاجة بيجمعها عنك
+            <div className="flex items-center gap-2 text-slate-400">
+              <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" />
+              توصيل مجاني للطلبات فوق 1,000 ج.م
             </div>
             <div className="flex gap-4 text-slate-400">
-              <Link href="/lab" className="hover:text-white">إيه ده؟</Link>
-              <Link href="/dashboard" className="hover:text-white">الداشبورد</Link>
-              <Link href="/runbook" className="hover:text-white">دليل العرض</Link>
+              <span>تتبع الطلب</span>
+              <span>الضمان</span>
+              <span>اتصل بنا</span>
             </div>
           </div>
 
@@ -62,18 +62,14 @@ export default function Home() {
               </h1>
               <p className="mt-4 max-w-md leading-relaxed text-slate-400">
                 إلكترونيات أصلية بضمان محلي، توصيل لكل محافظات مصر، ودفع عند الاستلام.
-                صفحة عادية — بس النهارده هتوريك بالظبط إيه اللي بتعرفه عنك.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <button className="rounded-xl bg-gradient-to-l from-cyan-400 to-indigo-500 px-6 py-3 text-sm font-bold text-slate-950">
                   تسوّق دلوقتي
                 </button>
-                <Link
-                  href="/lab"
-                  className="rounded-xl border border-white/15 px-6 py-3 text-sm text-slate-200 hover:bg-white/5"
-                >
-                  إيه اللي الموقع شايفه؟
-                </Link>
+                <span className="rounded-xl border border-white/15 px-6 py-3 text-sm text-slate-200">
+                  تعرّف على العروض
+                </span>
               </div>
               <div className="mt-8 flex gap-6 text-xs text-slate-500">
                 <span>✓ ضمان سنة</span>
@@ -131,8 +127,8 @@ export default function Home() {
 
           <footer className="mt-10 border-t border-white/10 py-8 text-xs text-slate-500">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span>© 2026 متجر النيل — صفحة تجريبية لمشروع جامعي.</span>
-              <span>مفيش منتجات حقيقية، ومفيش بيانات بتتبعت لأي طرف تالت.</span>
+              <span>© 2026 متجر النيل</span>
+              <Link href="/privacy" className="hover:text-white">موقع تدريبي — سياسة الخصوصية</Link>
             </div>
           </footer>
         </div>

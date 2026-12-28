@@ -3,12 +3,21 @@ import { prisma } from "@/lib/prisma";
 import { evaluateSession, deviceHash, deviceLabel } from "@/lib/engine";
 import { isSameDevice } from "@/lib/match";
 import { badRequest, ingestSchema } from "@/lib/schemas";
+import { clientKey, hitLimit } from "@/lib/ratelimit";
+import { deleteTokenFor } from "@/lib/session-token";
 
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 512 * 1024;
 
 export async function POST(req: NextRequest) {
+  const lim = hitLimit(`ingest:${clientKey(req)}`, 30, 60_000);
+  if (!lim.allowed) {
+    return NextResponse.json(
+      { error: "rate_limited", retryAfter: lim.retryAfterSec },
+      { status: 429, headers: { "retry-after": String(lim.retryAfterSec) } },
+    );
+  }
   const len = Number(req.headers.get("content-length") ?? "0");
   if (Number.isFinite(len) && len > MAX_BODY_BYTES) {
     return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
@@ -120,6 +129,7 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({
     ok: true,
+    deleteToken: deleteTokenFor(sessionId),
     hash,
     label,
     visits: device.visits,

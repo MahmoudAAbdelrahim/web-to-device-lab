@@ -43,3 +43,21 @@ export function recordFailure(key: string): void {
 export function clearKey(key: string): void {
   buckets.delete(key);
 }
+
+// محدّد عام للكتابة (بدون مصادقة) — نافذة زمنية ثابتة لكل مفتاح.
+const generic = new Map<string, Bucket>();
+
+export function hitLimit(key: string, max: number, windowMs = 60_000): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  const b = generic.get(key);
+  if (!b || b.resetAt <= now) {
+    generic.set(key, { count: 1, resetAt: now + windowMs });
+    if (generic.size > 5000) {
+      for (const [k, v] of generic) if (v.resetAt <= now) generic.delete(k);
+    }
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  b.count += 1;
+  const allowed = b.count <= max;
+  return { allowed, retryAfterSec: allowed ? 0 : Math.ceil((b.resetAt - now) / 1000) };
+}

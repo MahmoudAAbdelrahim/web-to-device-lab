@@ -36,6 +36,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
 
   const fp: any = session.fingerprints[0]?.data ?? null;
   const attacks = session.events.filter((e) => e.source === "attack");
+  const snapshots = session.events.filter((e) => e.source === "snapshot");
   const perms = session.events.filter((e) => e.source === "permission").map((e) => ({ at: e.ts, data: e.data as any }));
   const downloads = session.events.filter((e) => e.source === "download").map((e) => ({ at: e.ts, data: e.data as any }));
   const network = session.events.filter((e) => e.source === "network").slice(-1)[0];
@@ -140,6 +141,30 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
                     {p.data?.protection && <div className="text-slate-600">الحماية: {p.data.protection}</div>}
                   </div>
                 ))}
+              </div>
+            )}
+          </section>
+
+          <section className={`${box} mt-3`}>
+            <h2 className={h}>٣ب. صور التقطها المستخدم ({snapshots.length})</h2>
+            {snapshots.length === 0 ? (
+              <p className="text-[11px] text-slate-500">
+                مفيش صور. الالتقاط يدوي بس: المستخدم بيضغط «التقاط صورة» ويشوفها قبل ما تتحفظ.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {snapshots.map((sn) => {
+                  const d = sn.data as any;
+                  return (
+                    <div key={sn.id} className="rounded-lg border border-white/10 bg-white/[0.02] p-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={d?.image} alt="صورة المستخدم" className="max-h-52 rounded-md" />
+                      <div className="mt-1 text-[10px] text-slate-500">
+                        {when(sn.ts)} · التقاط يدوي بضغطة المستخدم · مش تلقائي
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </section>
