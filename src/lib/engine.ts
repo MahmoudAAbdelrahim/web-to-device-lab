@@ -105,16 +105,16 @@ export function computeStages(session: any, fp: Fp | undefined): Computed[] {
   });
 
   // 4 — Android permission model (+ real permission requests)
-  const perms: any[] = session._permissions ?? [];
-  const grantedNames = perms.filter((p) => p.state === "granted").map((p) => p.name);
-  const deniedNames = perms.filter((p) => p.state !== "granted").map((p) => p.name);
+  const permEvents: any[] = session._permissions ?? [];
+  const grantedNames = permEvents.filter((p) => p.state === "granted").map((p) => p.name);
+  const deniedNames = permEvents.filter((p) => p.state !== "granted").map((p) => p.name);
   out.push({
     index: 4,
     state: !started ? "locked" : grantedNames.length ? "passed" : hasFp ? "blocked" : "locked",
     evidence: grantedNames.length
       ? [
           `بموافقة المستخدم: ${grantedNames.join(" · ")}`,
-          ...perms
+          ...permEvents
             .filter((p) => p.state === "granted")
             .map((p) => `${p.name}: ${p.state}${p.detail ? ` · ${p.detail}` : ""}`),
           deniedNames.length ? `مرفوضة: ${deniedNames.join(" · ")}` : "مفيش صلاحيات مرفوضة",
