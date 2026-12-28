@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   const session = await prisma.session.findUnique({ where: { id: sessionId } });
   if (!session) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
-  const results = body?.results ?? {};
+  const results = (body?.results ?? {}) as any;
   await prisma.event.create({
     data: {
       sessionId,
