@@ -1,0 +1,208 @@
+{
+  "tools": [
+    {
+      "name": "Nmap",
+      "layer": "Network Security",
+      "purpose": "مسح البورتات والخدمات على أهداف المختبر لمعرفة سطح الهجوم.",
+      "install": "نزّل nmap من nmap.org/download (Windows installer) وشغّله Next → Install. لازم WinPcap/Npcap مع الـinstaller. اتأكد بالأمر: nmap --version",
+      "commands": [
+        { "cmd": "nmap -sV -p- 172.28.0.3", "note": "مسح كامل للبورتات + إصدارات الخدمات على Metasploitable (IP جوه شبكة المختبر)" },
+        { "cmd": "nmap -sT -p 80,443,8080,3000 127.0.0.1", "note": "فحص البورتات المنشورة على جهازك للـlab (TCP connect — مش محتاج صلاحيات admin)" },
+        { "cmd": "nmap -sn 172.28.0.0/28", "note": "اكتشاف الأجهزة الحيّة جوه شبكة المختبر المعزولة بس" }
+      ],
+      "exercise": "شغّل الحاوية بـdocker compose up -d، هات IP الميتاسبلويتابل بـdocker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' lab-meta، وامسحه بـ-sV. هتلاقي بورتات قديمة زي 21 (ftp) و23 (telnet) و445 (smb) مفتوحة — ده سطح هجوم نموذجي لجهاز 2009.",
+      "record": "سكرين شوت لمخرجات المسح + الأمر بالكامل + IP الهدف + التاريخ. احفظ المخرج في ملف: nmap -sV -oN meta-scan.txt <ip>",
+      "interpret": "ده بيخص طبقة Network Security: الخدمات المكشوفة هي أول خطوة في أي سلسلة. كل بورت مفتوح = خدمة لازم تتحدّث أو تتقفل.",
+      "legal": "المسح على أهداف المختبر بس. مسح شبكة مش بتاعتك جريمة في قانون مكافحة جرائم تقنية المعلومات المصري (175/2018)."
+    },
+    {
+      "name": "Wireshark",
+      "layer": "Network Security",
+      "purpose": "تحليل حزم الشبكة: تشوف الطلبات فعليًا وهي ماشية بين المتصفح والسيرفر.",
+      "install": "نزّل Wireshark من wireshark.org/download.html، ثبّت Npcap مع خيار 'Support raw 802.11'. شغّل كـAdministrator عشان يقرأ الواجهات.",
+      "commands": [
+        { "cmd": "tshark -i \\Device\\NPF_Loopback -f \"tcp port 3000\" -V", "note": "تحليل ترافيك الموقع المحلي (loopback) من الـCLI — يشتغل مع تثبيت Wireshark" },
+        { "cmd": "http.request.method == \"POST\" && http.host contains \"127.0.0.1\"", "note": "فلتر Wireshark: كل طلبات POST للـlab المحلي بس" },
+        { "cmd": "http.content_type contains \"attachment\"", "note": "فلتر: كل الردود اللي فيها Content-Disposition attachment — ده بيوضّح مرحلة التنزيل" }
+      ],
+      "exercise": "افتح الموقع المحلي (npm run dev → 127.0.0.1:3000)، ابدأ التقاط على Loopback، اعمل اختبار التنزيل من /device، وبعدين وقف الالتقاط. ابحث في الحزم عن رد فيه Content-Disposition: attachment — ده نفس الملف اللي نزّلته، بالبايت.",
+      "record": "سكرين شوت للحزمة (headers + content-type + content-disposition) + اسم ملف الالتقاط (.pcapng) + الوقت + الفلتر المستخدم.",
+      "interpret": "طبقة Browser Download: الالتقاط بيثبت إن التنزيل بدأ من طلب حقيقي للمستخدم، وإن المتصفح حفظه كملف مش عرضه.",
+      "legal": "التقاط على واجهتك وهدف المختبر بس. أي التقاط على شبكة مشتركة بدون إذن غير قانوني."
+    },
+    {
+      "name": "Burp Suite",
+      "layer": "Browser Security",
+      "purpose": "وكيل اعتراض (proxy) لتعديل الطلبات والردود بين المتصفح والسيرفر.",
+      "install": "نزّل Burp Suite Community من portswigger.net/burp/communitydownload. Java مطلوب (JRE 17+). بعد التشغيل: Proxy → Proxy settings → استورد شهادة CA من http://burp في المتصفح.",
+      "commands": [
+        { "cmd": "Proxy → Intercept is on → افتح 127.0.0.1:3000/device", "note": "اعترض طلب الـingest وشوف الـJSON اللي بيتبعت بالبصمة" },
+        { "cmd": "Repeater: غيّر قيمة canvas.hash وأعد الإرسال", "note": "تمرين: إزاي السيرفر بيعامل بصمة معدّلة — هل بيعمل جهاز جديد؟" },
+        { "cmd": "Proxy → HTTP history → فلتر على /api/ingest", "note": "شوف كل حقل المتصفح بعته فعليًا" }
+      ],
+      "exercise": "وجّه متصفحك على 127.0.0.1:8080 (وكيل Burp)، افتح /device، واعترض POST /api/ingest. عدّل حقل واحد (مثلًا screen.width) وأعد الإرسال من Repeater. راقب الداشبورد: هل ظهر جهاز جديد ولا اتعامل كزيارة لنفس الجهاز؟",
+      "record": "سكرين شوت للطلب الأصلي والطلب المعدّل + الاستجابة + كود الحالة + ملاحظتك عن الفرق في الداشبورد.",
+      "interpret": "طبقة Browser Security: بيوضّح إن كل اللي الصفحة بتبعته بيانات بيقدر المستخدم يشوفها ويعدّلها — مفيش حاجة مخفية.",
+      "legal": "الاعتراض على تطبيقك المحلي بس. اعتراض ترافيك موقع تاني بدون تصريح مخالف للقانون."
+    },
+    {
+      "name": "OWASP ZAP",
+      "layer": "Browser Security",
+      "purpose": "فاحص ثغرات ويب تلقائي (DAST) — بيدور على XSS، CSRF، ترويسات ناقصة.",
+      "install": "نزّل ZAP من zaproxy.org/download (Windows installer، فيه JRE). شغّله واختار 'Automated Scan'.",
+      "commands": [
+        { "cmd": "zap.bat -cmd -quickurl http://127.0.0.1:3000 -quickout zap-report.html -quickprogress", "note": "مسح سريع للموقع المحلي وكتابة تقرير HTML" },
+        { "cmd": "zap.bat -cmd -quickurl http://127.0.0.1:3001 -quickout juice-report.html", "note": "مسح Juice Shop (هدف تدريب مقصود يكون فيه ثغرات)" }
+      ],
+      "exercise": "اعمل مسح على Juice Shop (127.0.0.1:3001 بعد docker compose up). هتلاقي تنبيهات عن ترويسات أمنية ناقصة وXSS في صفحة البحث. قارنها بمسح على موقعك (127.0.0.1:3000) — موقعك المفروض يطلع أنضف.",
+      "record": "تقرير ZAP كامل (HTML) + سكرين شوت لأعلى 3 تنبيهات + تصنيف الخطورة لكل واحد.",
+      "interpret": "طبقة Browser Security: الثغرات دي بتخص تطبيق الويب. تنبيهات ZAP مش استغلال — دي مؤشرات محتاجة تأكيد يدوي.",
+      "legal": "المسح على تطبيقك وJuice Shop المحليين بس. المسح على أي موقع بدون تصريح مكتوب مخالف للقانون."
+    },
+    {
+      "name": "Chrome DevTools",
+      "layer": "Browser Security",
+      "purpose": "أدق أداة لمعرفة اللي المتصفح بيكشفه فعلًا: Network، Application، Sensors، Console.",
+      "install": "مدمج في Chrome/Edge. F12 أو Ctrl+Shift+I. تبويب Console للتجارب.",
+      "commands": [
+        { "cmd": "navigator.permissions.query({name:'camera'}).then(r=>console.log(r.state))", "note": "حالة صلاحية الكاميرا الحقيقية للموقع الحالي" },
+        { "cmd": "Object.keys(navigator.userAgentData ? await navigator.userAgentData.getHighEntropyValues(['platform','model','architecture']) : {})", "note": "قيم Client Hints عالية التفصيل" },
+        { "cmd": "document.createElement('canvas').toDataURL().length", "note": "طول بصمة الـcanvas — بيتغير مع كل تحميل على iOS" },
+        { "cmd": "performance.memory ? performance.memory.jsHeapSizeLimit : 'not exposed'", "note": "هل المتصفح بيكشف معلومات الذاكرة؟" }
+      ],
+      "exercise": "افتح /device، وافتح DevTools → Network، واعمل reload. شوف POST /api/ingest: افتح الـPayload وشوف كل حقل المتصفح بعته. بعدين افتح Application → Cookies وشوف كوكي الجلسة (HttpOnly ولا لأ).",
+      "record": "سكرين شوت لتبويب Payload + سكرين شوت لتبويب Application → Cookies + قايمة الحقول اللي اتجمعت.",
+      "interpret": "طبقة Browser Security: ده اللي أي موقع بيشوفه من غير أي ثغرة. القايمة دي هي 'سطح الكشف' الحقيقي.",
+      "legal": "استخدمها على موقعك أو على موقع بتصريح. مراقبة ترافيك أجهزة تانية بدون إذن مخالفة قانونية."
+    },
+    {
+      "name": "Playwright",
+      "layer": "Browser Security",
+      "purpose": "أتمتة متصفح حقيقي لقياس اللي الصفحة بتبعته بشكل قابل للتكرار.",
+      "install": "ثبّت Node 20+، وبعدين: npm i -D playwright && npx playwright install chromium",
+      "commands": [
+        { "cmd": "npx playwright codegen http://127.0.0.1:3000/device", "note": "تسجيل سيناريو تلقائي وتوليد كود" },
+        { "cmd": "npx playwright test", "note": "تشغيل اختبارات المشروع (لو موجودة في tests/)" }
+      ],
+      "exercise": "اكتب سكربت بيفتح /device، يستنى تحميل البصمة، ويطبع طول بصمة الـcanvas وnavigator.platform. شغّله مرتين وقارن — الفرق بيوضّح ليه المطابقة التقريبية مهمة.",
+      "record": "الملف الناتج + مخرجات التشغيل + مقارنة بين تشغيلين.",
+      "interpret": "طبقة Browser Security: القياس المتكرر بيثبت إن البصمة مش ثابتة 100% — ده أساس تصميم المطابقة التقريبية في المشروع.",
+      "legal": "أتمتة موقعك بس. أتمتة مواقع تانية بتخالف شروط استخدامها."
+    },
+    {
+      "name": "MobSF",
+      "layer": "OS Security",
+      "purpose": "تحليل ثابت وديناميكي لتطبيقات أندرويد — الصلاحيات، الـendpoints، السلوك.",
+      "install": "الأسهل على ويندوز: Docker Desktop ثم: docker run -it --rm -p 8000:8000 opensecurity/mobile-security-framework-mobsf:latest ثم افتح 127.0.0.1:8000",
+      "commands": [
+        { "cmd": "docker run -it --rm -p 8000:8000 opensecurity/mobile-security-framework-mobsf:latest", "note": "تشغيل MobSF محليًا" },
+        { "cmd": "curl -F 'file=@sample.apk' http://127.0.0.1:8000/api/v1/upload -H 'Authorization: <api-key>'", "note": "رفع APK للتحليل عبر الـAPI (المفتاح من صفحة API Docs)" }
+      ],
+      "exercise": "حمّل APK لأي تطبيق مفتوح المصدر (مثال: تطبيق من F-Droid) وحلّله في MobSF. شوف تبويب Manifest: الصلاحيات المطلوبة، وتبويب Network Security: هل بيثق في شهادات المستخدم؟",
+      "record": "تقرير MobSF (PDF من الصفحة) + قايمة الصلاحيات + أي endpoint مكشوف.",
+      "interpret": "طبقة OS Security: صلاحيات التطبيق وحدود العزل. مقارنة سريعة: صفحة ويب مبتاخدش صلاحية إلا بموافقة، والتطبيق بياخد اللي في الـmanifest.",
+      "legal": "حلّل تطبيقات مفتوحة أو بتاعتك. تحليل تطبيق مش بتاعك بدون إذن فيه مخاطر قانونية."
+    },
+    {
+      "name": "JADX",
+      "layer": "OS Security",
+      "purpose": "فك dex بتاع APK لقراءة الكود الأصلي (Java) بدون تشغيل.",
+      "install": "نزّل jadx من github.com/skylot/jadx/releases (jadx-gui-x.y.z.zip)، فك الضغط وشغّل jadx-gui.bat. محتاج Java 11+.",
+      "commands": [
+        { "cmd": "jadx -d out/ sample.apk", "note": "فك الـAPK لمصادر Java في مجلد out" },
+        { "cmd": "jadx --deobf -d out/ sample.apk", "note": "فك مع إزالة تشويش الأسماء" }
+      ],
+      "exercise": "افك APK تجريبي وابحث عن 'http' و'api' في الكود. سجّل الـendpoints اللي لقيتها وصلاحيات الـmanifest المرتبطة بيها.",
+      "record": "قايمة الـendpoints + سكرين شوت لمكانها في الكود + الصلاحيات المرتبطة.",
+      "interpret": "طبقة OS Security: الكود بيكشف إن التطبيق بيطلب أكتر من اللي محتاجه — نفس الفكرة اللي بنوثّقها في صفحة الصلاحيات.",
+      "legal": "الـAPK بتاعك أو مفتوح المصدر بس. فك تطبيق تجاري وإعادة استخدام كوده مخالف للحقوق."
+    },
+    {
+      "name": "VirusTotal",
+      "layer": "Browser Download",
+      "purpose": "فحص ملف بمحركات مكافحة فيروسات متعددة قبل تشغيله.",
+      "install": "مفيش تثبيت — استخدم virustotal.com. للاستخدام الآلي: احصل على API key مجاني من حسابك.",
+      "commands": [
+        { "cmd": "curl --request POST --url https://www.virustotal.com/api/v3/files --header 'x-apikey: <key>' --form file=@sample.bin", "note": "رفع ملف للفحص" },
+        { "cmd": "curl --request GET --url https://www.virustotal.com/api/v3/files/<sha256> --header 'x-apikey: <key>'", "note": "جلب نتيجة فحص بمعرّف الملف" }
+      ],
+      "exercise": "خد الملف اللي نزّلته من اختبار التنزيل في /device، احسب SHA-256 بتاعه (certutil -hashfile file.txt SHA256)، وارفع الملف. سجّل نسبة الكشف واسم العائلة لو موجودة.",
+      "record": "الـhash + رابط التقرير + عدد المحركات اللي كشفته + التاريخ.",
+      "interpret": "طبقة Browser Download: التنزيل نفسه مش خطر — الخطر في تشغيل الملف. الفحص خطوة بين التنزيل والتشغيل.",
+      "legal": "مترفعش ملفات فيها بيانات شخصية. الملفات اللي بترفعها بتتشارك مع باحثين."
+    },
+    {
+      "name": "Docker",
+      "layer": "OS Security",
+      "purpose": "تشغيل بيئة المختبر المعزولة (Juice Shop، Metasploitable، هدف CORS).",
+      "install": "نزّل Docker Desktop لويندوز من docker.com، شغّل WSL2 backend، وأعد التشغيل. اتأكد: docker --version",
+      "commands": [
+        { "cmd": "cd lab && docker compose up -d", "note": "تشغيل كل أهداف المختبر" },
+        { "cmd": "docker compose ps", "note": "حالة الحاويات والبورتات المنشورة" },
+        { "cmd": "docker compose down -v", "note": "إيقاف وتنضيف كامل" }
+      ],
+      "exercise": "شغّل الـcompose، وبعدين docker network inspect lab_labnet — اتأكد إن الشبكة internal: true (مفيش خروج للإنترنت). جرّب docker exec lab-juice wget -qO- https://example.com واتأكد إنها بتفشل.",
+      "record": "سكرين شوت docker compose ps + مخرج network inspect + إثبات فشل الخروج للإنترنت.",
+      "interpret": "طبقة OS Security: العزل. الحاوية المعزولة بتحدد إيه اللي الهدف يقدر يوصله — نفس مبدأ صندوق رمل المتصفح.",
+      "legal": "شغّل الحاويات على جهازك بس. نشر هدف تدريب على الإنترنت بيحوّله لهدف حقيقي."
+    },
+    {
+      "name": "VirtualBox",
+      "layer": "OS Security",
+      "purpose": "تشغيل Metasploitable كجهاز كامل لما تحتاج بيئة نظام تشغيل كاملة.",
+      "install": "نزّل VirtualBox من virtualbox.org، ثم نزّل Metasploitable 2 من sourceforge (صيغة .vmdk) واعمل جهاز جديد بنوع Linux/Ubuntu 64-bit مع القرص ده.",
+      "commands": [
+        { "cmd": "VBoxManage list vms", "note": "قايمة الأجهزة الوهمية" },
+        { "cmd": "VBoxManage startvm \"Metasploitable2\" --type headless", "note": "تشغيل بدون واجهة" },
+        { "cmd": "VBoxManage modifyvm \"Metasploitable2\" --nic1 hostonly", "note": "تخليها على شبكة host-only — معزولة عن شبكتك الحقيقية" }
+      ],
+      "exercise": "شغّل الميتاسبلويتابل على شبكة Host-only، واعرف الـIP بتاعها من واجهة VirtualBox، وبعدين امسحها بـnmap من جهازك.",
+      "record": "سكرين شوت إعدادات الشبكة (host-only) + الـIP + نتيجة المسح.",
+      "interpret": "طبقة OS Security: نظام تشغيل قديم بدون تحديثات = سطح هجوم كامل. الدرس: التحديث مش رفاهية.",
+      "legal": "شبكة Host-only بس. ربط جهاز تدريب بشبكتك الحقيقية بيعرّض أجهزتك للخطر."
+    },
+    {
+      "name": "Metasploitable",
+      "layer": "Network Security",
+      "purpose": "هدف تدريب مقصود يكون فيه ثغرات معروفة — للتمرين على الاكتشاف والتوثيق.",
+      "install": "أسهل طريقة: docker compose في lab/ (خدمة metasploitable). البديل: جهاز VirtualBox.",
+      "commands": [
+        { "cmd": "docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' lab-meta", "note": "IP الهدف جوه شبكة المختبر" },
+        { "cmd": "nmap -sV -p 21,22,23,80,139,445 <ip>", "note": "البورتات النموذجية لخدمات قديمة" },
+        { "cmd": "curl -s http://<ip>/ | head -20", "note": "صفحة الويب الافتراضية — بتكشف إصدار الخدمة" }
+      ],
+      "exercise": "امسح الهدف وسجّل كل خدمة وإصدارها، وبعدين اربط كل خدمة بثغرة معروفة معلنة (ابحث في NVD عن اسم الخدمة والإصدار). وثّق: الخدمة، الإصدار، CVE، الخطورة.",
+      "record": "جدول: بورت / خدمة / إصدار / CVE / خطورة + سكرين شوت المسح.",
+      "interpret": "طبقة Network Security: كل خدمة قديمة = ثغرة معروفة. المشروع بيوثّق الاكتشاف — مش بينفّذ الاستغلال.",
+      "legal": "الهدف ده معزول ومخصص للتدريب. استغلال نفس الثغرة على جهاز حقيقي جريمة."
+    },
+    {
+      "name": "OWASP Juice Shop",
+      "layer": "Browser Security",
+      "purpose": "تطبيق ويب حديث فيه ثغرات مقصودة (OWASP Top 10) للتمرين على الاختبار.",
+      "install": "docker compose في lab/ (خدمة juice-shop) أو: docker run -d -p 3001:3000 bkimminich/juice-shop",
+      "commands": [
+        { "cmd": "docker run -d -p 3001:3000 bkimminich/juice-shop", "note": "تشغيل Juice Shop على 127.0.0.1:3001" },
+        { "cmd": "curl -s http://127.0.0.1:3001/rest/products/search?q=' OR 1=1--", "note": "مثال SQL Injection — هدف تدريب مقصود" }
+      ],
+      "exercise": "نفّذ تحدي 'Score Board' الأول (XSS في البحث) ووثّق: الطلب، الاستجابة، النتيجة، والخطوة اللي نجحت. اربطها بـCWE-79.",
+      "record": "سكرين شوت الـscoreboard + الطلب والاستجابة + CWE + إزاي تمنعها (تشفير المخرجات + CSP).",
+      "interpret": "طبقة Browser Security: ثغرة في التطبيق نفسه، مش في المتصفح. الوقاية: تحقق من المدخلات وشفّر المخرجات.",
+      "legal": "Juice Shop هدف تدريب صريح. نفس الأسلوب على موقع حقيقي جريمة حتى لو 'مجرد تجربة'."
+    },
+    {
+      "name": "Any.Run",
+      "layer": "Browser Download",
+      "purpose": "صندوق رمل سحابي لتشغيل ملف مشتبه فيه ومراقبة سلوكه بأمان.",
+      "install": "مفيش تثبيت — any.run، اعمل حساب مجاني (التفاعلي مدفوع، لكن الفحص العام متاح).",
+      "commands": [
+        { "cmd": "Upload → اختر الملف → Windows 10 → Run", "note": "تشغيل الملف في صندوق رمل سحابي" },
+        { "cmd": "شوف Process tree + Network + MITRE ATT&CK matrix", "note": "السلوك: عمليات فرعية، اتصالات، تعديلات ريجستري" }
+      ],
+      "exercise": "ارفع عيّنة تدريبية معروفة (من مالوير-ترافيك-أناليسيس-إكزامبلز أو EICAR) وشوف تقرير Any.Run: العمليات، الاتصالات، والملفات المكتوبة. سجّل مؤشرات الاختراق (IOCs).",
+      "record": "رابط التقرير + قايمة IOCs (hash، domain، path) + MITRE technique IDs.",
+      "interpret": "طبقة Browser Download: بيوضّح الفرق بين 'ملف اتنزّل' و'ملف اشتغل'. ده اللي بيخلي التنزيل لوحده مش اختراق.",
+      "legal": "ارفع عيّنات تدريبية بس. رفع عيّنة حقيقية لخدمة عامة ممكن يكشف بيانات أو يخالف شروط الخدمة."
+    }
+  ]
+}

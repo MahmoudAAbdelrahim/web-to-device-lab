@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { badRequest, networkTestSchema } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => null);
-  const sessionId = body?.sessionId as string | undefined;
-  if (!sessionId) return NextResponse.json({ error: "bad_request" }, { status: 400 });
+  const raw = await req.json().catch(() => null);
+  const check = networkTestSchema.safeParse(raw);
+  if (!check.success) return NextResponse.json(badRequest(check.error), { status: 400 });
+  const body = check.data;
+  const sessionId = body.sessionId;
 
   const session = await prisma.session.findUnique({ where: { id: sessionId } });
   if (!session) return NextResponse.json({ error: "not_found" }, { status: 404 });

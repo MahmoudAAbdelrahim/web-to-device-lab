@@ -17,6 +17,15 @@ services:
     tty: true
     networks: [labnet]
 
+  cors-target:
+    build: ./cors-target
+    container_name: lab-cors
+    restart: unless-stopped
+    ports:
+      # منشور على loopback بس — مش متاح على الشبكة الحقيقية
+      - "127.0.0.1:8081:8081"
+    networks: [labnet]
+
 networks:
   labnet:
     driver: bridge

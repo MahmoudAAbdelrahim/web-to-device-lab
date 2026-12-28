@@ -224,6 +224,24 @@ export default function RunbookPage() {
             </div>
           </section>
 
+          <section className="mt-10 rounded-2xl border border-cyan-400/25 bg-cyan-400/[0.06] p-4">
+            <h2 className="text-sm font-bold text-cyan-200">لو اللجنة سألت عن مرجع التقنيات</h2>
+            <p className="mt-2 text-[12px] leading-relaxed text-cyan-100/85">
+              صفحة <span className="font-mono">/dashboard/techniques</span> (ومعاها <span className="font-mono">docs/TECHNIQUES.md</span>)
+              فيها العشرين تقنية اللي اللجنة بعتتها: تعريف، آلية عمل، شروط استغلال، نموذج تهديد، مرجع CVE/CWE حقيقي،
+              إزاي تتكشف وإزاي تمنع — وفي آخرها نموذج الطبقات الأربع.
+            </p>
+            <p className="mt-2 text-[12px] leading-relaxed text-cyan-100/85">
+              الجملة اللي تتقال: «دي مرجع تحليلي، مش تنفيذ. إحنا بنوثّق إيه اللي المتصفح بيسمح بيه وإيه اللي بيرفضه،
+              وبنقيسه على الجهاز نفسه. مفيش كود استغلال ولا خطوات تنفيذ في الصفحة، ولا في أي جزء من المشروع.»
+            </p>
+            <p className="mt-2 text-[12px] leading-relaxed text-cyan-100/85">
+              ولو سألوا عن الأدوات: صفحة <span className="font-mono">/dashboard/tools</span> فيها دليل عملي لكل أداة
+              (تنزيل، أوامر، تمرين على هدف المختبر، إيه اللي يتسجل، تفسير، حد قانوني)، وكل الأوامر موجّهة لأهداف
+              المختبر المحلية المعزولة بس.
+            </p>
+          </section>
+
           <section className="mt-10 rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] p-4">
             <h2 className="text-sm font-bold text-amber-200">حدود المشروع</h2>
             <p className="mt-2 text-[12px] leading-relaxed text-amber-100/85">

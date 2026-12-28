@@ -1,13 +1,7 @@
-# Lab — بيئة اختبار معزولة (محلية فقط)
+# lab/ — بيئة مختبر محلية معزولة
 
-الهدف: تدريب عملي على المسح وتحليل الترافيك على **أهداف مخصصة للتدريب**، في شبكة Docker معزولة على جهازك.
-مفيش أي حاجة هنا بتتنشر على الإنترنت، ومفيش أي اتصال بشبكة الكلية أو أي جهاز حقيقي.
-
-## المتطلبات
-
-- Docker Desktop (أو Docker Engine + Compose v2)
-- Nmap (جوه حاوية، مش لازم يكون متثبت عندك)
-- Wireshark (اختياري، لتحليل الترافيك)
+كل حاجة هنا بتشتغل على جهازك بس. مفيش حاجة منشورة على الإنترنت، والشبكة `labnet` معرّفة بـ`internal: true`
+يعني الحاويات مش بتقدر تخرج للإنترنت.
 
 ## التشغيل
 
@@ -17,55 +11,57 @@ docker compose up -d
 docker compose ps
 ```
 
-الشبكة اسمها `lab_labnet` و`internal: true` — يعني **مفيش خروج للإنترنت** من الأهداف.
+| الهدف | العنوان | الغرض |
+|---|---|---|
+| OWASP Juice Shop | http://127.0.0.1:3001 | تطبيق ويب حديث فيه ثغرات مقصودة (OWASP Top 10) |
+| Metasploitable 2 | شبكة المختبر الداخلية | خدمات قديمة (ftp/telnet/smb) لتدريب المسح والتوثيق |
+| cors-target | http://127.0.0.1:8081 | هدف صغير لاختبار CORS وPrivate Network Access |
 
-## التأكد من العزل
-
-```bash
-# من جهازك: مفيش بورت منشور، المفروض يفشل
-curl -m 3 http://localhost:3000 || echo "مقفول زي المتوقع"
-
-# من جوه الشبكة: الأهداف شغالة
-docker run --rm --network lab_labnet instrumentisto/nmap -sn 172.28.0.0/16
-```
-
-## المسح (جوه الشبكة المعزولة بس)
+IP الميتاسبلويتابل جوه الشبكة:
 
 ```bash
-# اكتشاف الأجهزة
-docker run --rm --network lab_labnet instrumentisto/nmap -sn 172.28.0.0/16
-
-# خدمات وإصدارات
-docker run --rm --network lab_labnet instrumentisto/nmap -sV -sC 172.28.0.2 172.28.0.3
-
-# فحص ثغرات معروف (بدون استغلال)
-docker run --rm --network lab_labnet instrumentisto/nmap --script vuln 172.28.0.2
+docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' lab-meta
 ```
 
-## تحليل الترافيك بـ Wireshark
+## جدول: الأداة ← الهدف ← الأمر ← النتيجة المتوقعة
 
-1. اعرف اسم الـ bridge: `docker network inspect lab_labnet -f '{{.Id}}' | cut -c1-12`
-2. افتح Wireshark على الواجهة `br-<first12>`.
-3. شغّل المسح من الخطوة اللي فوق، وسجّل: عدد الحزم، البروتوكولات، أسماء الخدمات الظاهرة.
+| الأداة | الهدف | الأمر (داخل الشبكة المعزولة) | النتيجة المتوقعة |
+|---|---|---|---|
+| Nmap | Metasploitable | `nmap -sV -p- <ip>` | بورتات 21/22/23/80/139/445 مفتوحة بإصدارات قديمة |
+| Nmap | أهداف المختبر | `nmap -sT -p 3001,8081 127.0.0.1` | البورتات المنشورة على loopback بس |
+| Wireshark | الموقع المحلي | فلتر `http.content_type contains "attachment"` | الحزمة اللي فيها `Content-Disposition: attachment` |
+| Burp Suite | الموقع المحلي | اعتراض `POST /api/ingest` ثم Repeater | تعديل حقل بصمة ومشاهدة أثره على الداشبورد |
+| OWASP ZAP | Juice Shop | `zap.bat -cmd -quickurl http://127.0.0.1:3001 -quickout r.html` | تنبيهات XSS وترويسات ناقصة |
+| OWASP ZAP | الموقع المحلي | `zap.bat -cmd -quickurl http://127.0.0.1:3000 -quickout r.html` | نتائج أقل — للمقارنة |
+| Chrome DevTools | الموقع المحلي | Network → Payload على `/api/ingest` | كل الحقول اللي المتصفح بعتها |
+| Playwright | الموقع المحلي | سكربت يفتح `/device` ويطبع طول بصمة canvas | البصمة مش ثابتة 100% بين تشغيلين |
+| MobSF | APK تجريبي | `docker run -it --rm -p 8000:8000 opensecurity/mobile-security-framework-mobsf` | قايمة صلاحيات وendpoints |
+| JADX | APK تجريبي | `jadx -d out/ sample.apk` | كود Java مقروء وendpoints |
+| VirusTotal | ملف اختبار التنزيل | رفع الملف بعد حساب SHA-256 | نسبة كشف 0% لملف نصي عادي |
+| Docker | كل الأهداف | `docker compose ps` / `docker network inspect lab_labnet` | الحاويات شغالة والشبكة `internal: true` |
+| VirtualBox | Metasploitable | `VBoxManage modifyvm "Metasploitable2" --nic1 hostonly` | شبكة host-only معزولة |
+| Metasploitable | نفسه | `curl -s http://<ip>/` | صفحة الخدمة الافتراضية وإصدارها |
+| Juice Shop | نفسه | `curl -s "http://127.0.0.1:3001/rest/products/search?q=' OR 1=1--"` | نتيجة استعلام مكسور (هدف تدريب مقصود) |
+| Any.Run | عيّنة تدريبية | رفع العيّنة ومشاهدة Process tree | سلوك موثّق + IOCs |
 
-## اللي يتسجل في التقرير
+## اختبار CORS وPrivate Network Access
 
-| البند | مثال |
-|-------|------|
-| الأجهزة المكتشفة | IP + MAC + اسم الجهاز |
-| البورتات المفتوحة | 22, 80, 3306 … |
-| إصدارات الخدمات | vsftpd 2.3.4، Apache 2.2.8 … |
-| ملاحظات ضعف الإعداد | كلمات مرور افتراضية، خدمات قديمة، TLS ضعيف |
-| التوصيات | تحديث، إغلاق بورتات، عزل الشبكة |
+```bash
+# مسموح: أصل من 127.0.0.1:3000
+curl -s -i -H "Origin: http://127.0.0.1:3000" http://127.0.0.1:8081/private
 
-## ملاحظات أخلاقية وقانونية
+# مرفوض: أصل تاني — لاحظ Access-Control-Allow-Origin: null والحالة 403
+curl -s -i -H "Origin: http://evil.example" http://127.0.0.1:8081/private
+```
 
-- الأهداف دي **مبنية عمدًا تكون مصابة** (Juice Shop وMetasploitable) ومخصصة للتدريب.
-- ممنوع توجيه أي أداة من الأدوات دي لأي شبكة أو جهاز مش بتاعك.
-- الشبكة معزولة بـ`internal: true`؛ لو شلت العزل، انت المسؤول.
-- بعد الانتهاء: `docker compose down -v`.
+## الحدود
 
-## ليه ده منفصل عن الموقع؟
+- كل الأوامر دي على أهداف المختبر بس.
+- مفيش مسح للشبكة الحقيقية ولا لأجهزة تانية.
+- أي استخدام على هدف مش بتاعك بدون تصريح مكتوب مخالف للقانون المصري 175/2018.
 
-الموقع المنشور بيوثّق **اللي المتصفح بيسمح بيه** — من غير مسح ولا وصول لأي جهاز.
-المسح الحقيقي بيتم هنا، على أهداف تدريبية، على جهازك، وبإشرافك.
+## الإيقاف
+
+```bash
+docker compose down -v
+```

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { evaluateSession } from "@/lib/engine";
+import { badRequest, permissionSchema } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -29,13 +30,13 @@ const PROTECTION: Record<string, string> = {
 };
 
 export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => null);
-  const sessionId = body?.sessionId as string | undefined;
-  const name = body?.name as string | undefined;
-  const state = body?.state as string | undefined;
-  if (!sessionId || !name || !state) {
-    return NextResponse.json({ error: "bad_request" }, { status: 400 });
-  }
+  const raw = await req.json().catch(() => null);
+  const check = permissionSchema.safeParse(raw);
+  if (!check.success) return NextResponse.json(badRequest(check.error), { status: 400 });
+  const body = check.data;
+  const sessionId = body.sessionId;
+  const name = body.name;
+  const state = body.state;
 
   const session = await prisma.session.findUnique({ where: { id: sessionId } });
   if (!session) return NextResponse.json({ error: "not_found" }, { status: 404 });

@@ -2,16 +2,34 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { evaluateSession, deviceHash, deviceLabel } from "@/lib/engine";
 import { isSameDevice } from "@/lib/match";
+import { badRequest, ingestSchema } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
 
+const MAX_BODY_BYTES = 512 * 1024;
+
 export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => null);
-  const sessionId = body?.sessionId as string | undefined;
-  const data = body?.data;
-  if (!sessionId || !data) {
-    return NextResponse.json({ error: "missing_fields" }, { status: 400 });
+  const len = Number(req.headers.get("content-length") ?? "0");
+  if (Number.isFinite(len) && len > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
   }
+  const raw = await req.text().catch(() => "");
+  if (raw.length > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
+  }
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return NextResponse.json({ error: "bad_json" }, { status: 400 });
+  }
+  const check = ingestSchema.safeParse(parsed);
+  if (!check.success) {
+    return NextResponse.json(badRequest(check.error), { status: 400 });
+  }
+  const body = check.data;
+  const sessionId = body.sessionId;
+  const data = body.data as any;
 
   const session = await prisma.session.findUnique({ where: { id: sessionId } });
   if (!session) return NextResponse.json({ error: "session_not_found" }, { status: 404 });
